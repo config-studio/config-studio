@@ -510,7 +510,7 @@ func (wm *WorkspaceManager) Delete(id string) error {
 func (wm *WorkspaceManager) ResolveRootAndRel(rootID, relPath string) (WorkspaceRoot, string, error) {
 	wm.checkReload()
 
-	cleanRel := filepath.ToSlash(strings.TrimSpace(relPath))
+	cleanRel := strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/")
 
 	// Check if relPath starts with a compound workspace prefix "workspaceID:path"
 	if idx := strings.Index(cleanRel, ":"); idx > 0 {
