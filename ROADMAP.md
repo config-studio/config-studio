@@ -16,117 +16,6 @@
 - [ ] Регрессионное тестирование нативных оконных событий, трея и локальных сокетов.
 - [ ] Исправление замечаний и багов пользовательского интерфейса.
 
-### 💡 Отложенные задачи и бэклог (Backlog)
-- [ ] **config-studio-nginx**: Конструктор блоков Nginx и проверка синтаксиса `nginx -t` (отложено в бэклог; базовое редактирование закрывается встроенной подсветкой `.conf` и терминалом).
-- [ ] **config-studio-wireguard**: Настройка VPN WireGuard и табличный менеджер пиров (отложено в бэклог; сложная предметная область со специализированными внешними решениями WireGuard UI / WG-Easy).
-- [ ] **config-studio-singbox**: Конструктор деревьев JSON/JSON5 и правил маршрутизации sing-box (отложено в бэклог; узкоспециализированный инструмент проксирования).
-- [ ] **Глобальный реестр горячих клавиш плагинов**: `window.ConfigStudio.registerShortcut(key, handler)` для вызова плагинных действий с клавиатуры (отложено до расширения каталога плагинов; текущее управление полностью закрывается верхним тулбаром и клавишей `F5`).
-- [ ] **Массовая раскатка конфигов (Safe Rollout Engine)**: Двухэтапная раскатка Canary-first с Diff & Approve и автоматическим rollback (отложено до масштабирования флота).
-- [ ] **Fleet CLI (Массовое исполнение сервисных команд)**: Параллельный запуск сервисных команд на группе узлов (отложено в бэклог).
-- [ ] **Diff Engine (`POST /api/fs/diff`)**: Визуальное сравнение файлов перед раскаткой (отложено вместе с Safe Rollout).
-
----
-
-## 🏗️ ДОРОЖНАЯ КАРТА УЛУЧШЕНИЙ ЯДРА (Core Evolution Roadmap)
-
-> **Статус:** **100% ВЫПОЛНЕНО И ВЫПУЩЕНО В РЕЛИЗ (v2.3.0 — v2.3.9)**  
-> Все 10 фундаментальных сервисов и точек расширения ядра полностью реализованы, протестированы, интегрированы в экосистему плагинов и перенесены в архив релизов.
-
-```mermaid
-graph TD
-    Core["Фундаментальные улучшения Core (Go & Web)<br/><b>[100% ВЫПОЛНЕНО И ВЫПУЩЕНО]</b>"]
-    
-    C1["1. Headless SSH Exec & Host Storage<br/>(Выпущено в v2.3.0 - v2.3.2)"]
-    C2["2. Editor Navigation & Custom Tabs<br/>(Выпущено в v2.2.0 - v2.3.2)"]
-    C3["3. Smart Embedded Agent Distribution<br/>(Выпущено в v2.3.1)"]
-    C4["4. Batch File Read & Discovery<br/>(Выпущено в v2.3.3)"]
-    C5["5. Split-Screen Layout<br/>(Выпущено в v2.3.4)"]
-    C6["6. Log Streaming Service<br/>(Выпущено в v2.3.5)"]
-    C7["7. Fleet Batch Provisioning Engine<br/>(Выпущено в v2.3.6)"]
-    C8["8. Goja Code Mode Sandbox<br/>(Выпущено в v2.3.7)"]
-    C9["9. Modular Architecture Splitting & Zero-Binary Registry<br/>(Выпущено в v2.3.8)"]
-    C10["10. Dual-Pane SFTP Manager & Custom Context Menus<br/>(Выпущено в v2.3.9)"]
-    
-    Core --> C1
-    Core --> C2
-    Core --> C3
-    Core --> C4
-    Core --> C5
-    Core --> C6
-    Core --> C7
-    Core --> C8
-    Core --> C9
-    Core --> C10
-    
-    C4 --> P1["Traefik & Glance (Мгновенная индексация правил)"]
-    C5 --> P2["Glance (Live Dashboard Preview :8080)"]
-    C5 --> P3["Web-DevKit & Markdown Previews"]
-    C6 --> P4["Docker & Journalctl (Стриминг логов в Bottom Dock)"]
-    C7 --> P5["Servers (Safe Rollout & Fleet CLI)"]
-    C8 --> P6["MCP & Автоматизация"]
-    C9 --> P7["Clean Code, SSO & Zero-Binary Ecosystem"]
-    C10 --> P8["SFTP & Fleet Storage (Двухпанельная передача)"]
-```
-
-<details>
-<summary><b>📋 Спецификация выполненных улучшений ядра (Пункты 1–7: v2.3.3 — v2.3.9)</b></summary>
-
-### 1. Пакетное чтение файлов и кросс-файловый поиск (Batch File Read & Discovery)
-*(Выпущено в v2.3.3)*
-- [x] Пакетное чтение файлов каталога: `POST /api/fs/batch-read` и `POST /api/sftp/batch-read` с поддержкой glob-масок (`rules/mw-*.yml`) для быстрой индексации без множественных сетевых запросов.
-
-### 2. Разделенный экран (Split-Screen Workspace Layout)
-*(Выпущено в v2.3.4)*
-- [x] Режим двухпанельного сплита (Editor слева, Webview / Iframe справа) с перетаскиваемым разделителем в `App.tsx`.
-- [x] Плагинное API: `window.ConfigStudio.registerSplitWebview({ id, title, url, refreshOnSave?: boolean })`.
-
-### 3. Структурированный потоковый логгер (Log Streaming Service)
-*(Выпущено в v2.3.5)*
-- [x] Потоковый канал логов на бэкенде (Server-Sent Events) без ANSI-мусора PTY (`GET /api/logs/stream`).
-- [x] Компонент Log Viewer в `@config-studio/ui` с поиском, паузой автоскролла и цветовой дифференциацией уровней (CRIT/ERROR/WARN/INFO/DEBUG).
-- [x] Мульти-сессионная панель в `BottomDockStrip` с лаунчером быстрых пресетов (Docker, Journalctl, Syslog, Dmesg).
-- [x] Плагинное API `window.ConfigStudio.logs` (`openStream`, `closeStream`, `getSessions`, `clear`, `reconnect`).
-
-### 4. Воркер-пул флота и массовое развертывание агентов (Fleet Batch Provisioning)
-*(Выпущено в v2.3.6)*
-- [x] Серверный воркер-пул `BatchInstallAgents(ctx, opts, sshMgr, secMgr, onProgress)` с параллелизмом до 10 потоков.
-- [x] Эндпоинты `POST /api/servers/batch-install` и потоковый `GET /api/servers/batch-install/stream` с SSE-прогрессом.
-- [x] Автоматическая генерация уникальных TOTP-секретов для каждого узла с сохранением в Core Vault (`agent:<srvID>`).
-- [x] Пропуск узлов с уже активным агентом (`skipHealthy`), поддержка sudo, автоопределение systemd/OpenRC.
-- [x] Модальный интерфейс `openBatchInstallModal` в плагине `config-studio-servers v1.5.0` с прогресс-баром и журналами по каждому серверу.
-
-### 5. Эфемерная песочница Goja (Code Mode Sandbox)
-*(Выпущено в v2.3.7)*
-- [x] Встраивание `github.com/dop251/goja` в пакет `internal/sandbox` с нулевым потреблением heap в покое.
-- [x] Безопасный фасад ядра `cs.*` (`cs.servers`, `cs.ssh`, `cs.fs`, `cs.vault`) с лимитом времени (10s) и глубины стека.
-- [x] REST API `POST /api/sandbox/eval` с изоляцией контекста для плагина `config-studio-mcp`.
-
-### 6. Монолитная декомпозиция ядра, Trusted Proxies & Zero-Binary Registry (Architecture Splitting)
-*(Выпущено в v2.3.8)*
-- [x] Декомпозиция монолитного `App.tsx` на чистые хуки: `useTabsManager`, `useFileExplorer`, `useModalManager`, `useWorkspacesManager`.
-- [x] Декомпозиция `api.ts` на модульные клиенты: `client.ts`, `fsApi.ts`, `pluginsApi.ts`, `serverApi.ts`, `secretsApi.ts`, `sysinfoApi.ts`.
-- [x] Декомпозиция загрузчика плагинов на `pluginManager.ts`, `pluginBridge.ts`, `pluginTypes.ts`.
-- [x] Поддержка доверенных обратных прокси (`trustedProxies`) и сквозной аутентификации Traefik/Authentik/Authelia (`trustForwardAuth`, заголовок `X-Forwarded-User`).
-- [x] Хранилище секретов Core Vault: автогенерация slug ID из названия, категории и scope.
-- [x] Синхронизация каталога и плагинов в 1 клик (одновременное обновление локальных плагинов и удаленных источников GitHub).
-- [x] Политика Zero-Binary Registry: полное удаление бинарников `.cspkg` из репозиториев git, распространение исключительно через GitHub Releases.
-- [x] Внешние локализации (`local.json`): полная поддержка языковых пакетов без компиляции JS.
-
-### 7. Двухпанельный SFTP Файловый Менеджер ядра (Dual-Pane SFTP File Manager)
-*(Выпущено в v2.3.9)*
-- [x] Полноэкранный модальный двухпанельный проводник `SftpDualPaneModal.tsx` на базе `@config-studio/ui` с поддержкой полноэкранного режима `allowMaximize` и открытия в размере `xxl`.
-- [x] Кнопка быстрого переключения fullscreen в шапке модального окна (`[ ⛶ / 🗗 ]`).
-- [x] Симметричные независимые панели: поддержка режимов Local ↔ Remote, Remote ↔ Local и Server ↔ Server.
-- [x] Контекстное открытие: левая панель мгновенно открывает активный SSH-хост и текущий каталог вызова, правая — экран выбора целевого хоста с живым поиском.
-- [x] Двунаправленный Drag-and-Drop: перетаскивание файлов мышью между панелями с защитой бинарных файлов.
-- [x] Тулбар быстрых операций (`/`, `~`, `⤴`, `📁+`, `🔄`, удаление, переименование, поиск по имени) и поддержка горячих клавиш (`F5 Копировать`, `F6 Переместить`, `F7 Новая папка`, `F8 Удалить`, `F2 Переименовать`, `Ctrl+C`).
-- [x] Фирменные темные ContextMenu для обеих панелей и бокового проводника SFTP с приоритетным закрытием меню по Escape.
-- [x] Заметная кнопка с иконкой и текстом `[ ⤢ Двухпанельный ]` в тулбаре бокового проводника `SftpTreeExplorer.tsx`.
-- [x] Защита от race conditions (`reqIdRef`) и Path Traversal (`pathSecurity.ts`, нормализация `\`).
-- [x] Полное E2E-тестирование субагентом `/browser` и финальный аудит целостности субагентом `@code-auditor` (Gemini 4 Hydrogen).
-
-</details>
-
 ---
 
 ## 🖧 СВОДНЫЙ КАТАЛОГ И СТАТУС ПЛАГИНОВ ЭКОСИСТЕМЫ (Master Plugin Catalog)
@@ -512,6 +401,56 @@ graph TD
 
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
+<details>
+<summary><b>🏗️ Детали: Дорожная карта улучшений ядра (Core Evolution Roadmap v2.3.0 — v2.3.9, 100% ВЫПОЛНЕНО И ВЫПУЩЕНО В РЕЛИЗ)</b></summary>
+
+```mermaid
+graph TD
+    Core["Фундаментальные улучшения Core (Go & Web)<br/><b>[100% ВЫПОЛНЕНО И ВЫПУЩЕНО]</b>"]
+    
+    C1["1. Headless SSH Exec & Host Storage<br/>(Выпущено в v2.3.0 - v2.3.2)"]
+    C2["2. Editor Navigation & Custom Tabs<br/>(Выпущено в v2.2.0 - v2.3.2)"]
+    C3["3. Smart Embedded Agent Distribution<br/>(Выпущено в v2.3.1)"]
+    C4["4. Batch File Read & Discovery<br/>(Выпущено в v2.3.3)"]
+    C5["5. Split-Screen Layout<br/>(Выпущено в v2.3.4)"]
+    C6["6. Log Streaming Service<br/>(Выпущено в v2.3.5)"]
+    C7["7. Fleet Batch Provisioning Engine<br/>(Выпущено в v2.3.6)"]
+    C8["8. Goja Code Mode Sandbox<br/>(Выпущено в v2.3.7)"]
+    C9["9. Modular Architecture Splitting & Zero-Binary Registry<br/>(Выпущено в v2.3.8)"]
+    C10["10. Dual-Pane SFTP Manager & Custom Context Menus<br/>(Выпущено в v2.3.9)"]
+    
+    Core --> C1
+    Core --> C2
+    Core --> C3
+    Core --> C4
+    Core --> C5
+    Core --> C6
+    Core --> C7
+    Core --> C8
+    Core --> C9
+    Core --> C10
+    
+    C4 --> P1["Traefik & Glance (Мгновенная индексация правил)"]
+    C5 --> P2["Glance (Live Dashboard Preview :8080)"]
+    C5 --> P3["Web-DevKit & Markdown Previews"]
+    C6 --> P4["Docker & Journalctl (Стриминг логов в Bottom Dock)"]
+    C7 --> P5["Servers (Safe Rollout & Fleet CLI)"]
+    C8 --> P6["MCP & Автоматизация"]
+    C9 --> P7["Clean Code, SSO & Zero-Binary Ecosystem"]
+    C10 --> P8["SFTP & Fleet Storage (Двухпанельная передача)"]
+```
+
+#### Спецификация выполненных улучшений ядра (Пункты 1–7: v2.3.3 — v2.3.9):
+- [x] **1. Пакетное чтение файлов и кросс-файловый поиск (Batch File Read & Discovery)** *(v2.3.3)*: `POST /api/fs/batch-read` и `POST /api/sftp/batch-read` с поддержкой glob-масок (`rules/mw-*.yml`).
+- [x] **2. Разделенный экран (Split-Screen Workspace Layout)** *(v2.3.4)*: двухпанельный сплит (Editor слева, Webview справа), плагинное API `window.ConfigStudio.registerSplitWebview`.
+- [x] **3. Структурированный потоковый логгер (Log Streaming Service)** *(v2.3.5)*: Server-Sent Events канал `GET /api/logs/stream`, Log Viewer в `@config-studio/ui`, Bottom Dock лаунчер пресетов (Docker, Journalctl, Syslog, Dmesg).
+- [x] **4. Воркер-пул флота и массовое развертывание агентов (Fleet Batch Provisioning)** *(v2.3.6)*: `BatchInstallAgents` до 10 потоков, `POST /api/servers/batch-install`, автогенерация TOTP-секретов в Core Vault, модальный интерфейс в плагине `servers`.
+- [x] **5. Эфемерная песочница Goja (Code Mode Sandbox)** *(v2.3.7)*: безопасный фасад ядра `cs.*` (`cs.servers`, `cs.ssh`, `cs.fs`, `cs.vault`), лимит времени 10s, эндпоинт `POST /api/sandbox/eval`.
+- [x] **6. Монолитная декомпозиция ядра, Trusted Proxies & Zero-Binary Registry** *(v2.3.8)*: распил `App.tsx` и `api.ts` на чистые хуки и модульные клиенты, поддержка `trustedProxies` / `trustForwardAuth`, автогенерация slug в Vault, Zero-Binary Registry.
+- [x] **7. Двухпанельный SFTP Файловый Менеджер ядра (Dual-Pane SFTP File Manager)** *(v2.3.9)*: полноэкранный `SftpDualPaneModal.tsx`, Local ↔ Remote и Server ↔ Server, двунаправленный Drag-and-Drop, тулбар и хоткеи (`F5-F8`, `F2`).
+
+</details>
+
 <details open>
 <summary><b>🛡️ Детали: Сквозной аудит всей кодовой базы субагентом @code-auditor (Gemini 4 Hydrogen), Hardening и пользовательское тестирование (100% ВЫПОЛНЕНО И ПОКРЫТО ТЕСТАМИ)</b></summary>
 
@@ -873,3 +812,18 @@ graph TD
 - [x] **1.8 Plugin i18n & UI Language Packs**: языковые пакеты и локализация.
 
 </details>
+
+---
+
+## 💡 ОТЛОЖЕННЫЕ ЗАДАЧИ И БЭКЛОГ (Deferred Backlog)
+
+> Задачи, отложенные до завершения основного пула работ:
+
+- [ ] **config-studio-nginx**: Конструктор блоков Nginx и проверка синтаксиса `nginx -t` (отложено в бэклог; базовое редактирование закрывается встроенной подсветкой `.conf` и терминалом).
+- [ ] **config-studio-wireguard**: Настройка VPN WireGuard и табличный менеджер пиров (отложено в бэклог; сложная предметная область со специализированными внешними решениями WireGuard UI / WG-Easy).
+- [ ] **config-studio-singbox**: Конструктор деревьев JSON/JSON5 и правил маршрутизации sing-box (отложено в бэклог; узкоспециализированный инструмент проксирования).
+- [ ] **Глобальный реестр горячих клавиш плагинов**: `window.ConfigStudio.registerShortcut(key, handler)` для вызова плагинных действий с клавиатуры (отложено до расширения каталога плагинов; текущее управление полностью закрывается верхним тулбаром и клавишей `F5`).
+- [ ] **Массовая раскатка конфигов (Safe Rollout Engine)**: Двухэтапная раскатка Canary-first с Diff & Approve и автоматическим rollback (отложено до масштабирования флота).
+- [ ] **Fleet CLI (Массовое исполнение сервисных команд)**: Параллельный запуск сервисных команд на группе узлов (отложено в бэклог).
+- [ ] **Diff Engine (`POST /api/fs/diff`)**: Визуальное сравнение файлов перед раскаткой (отложено вместе с Safe Rollout).
+
