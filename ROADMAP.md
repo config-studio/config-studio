@@ -20,33 +20,48 @@
 
 ## 🖧 СВОДНЫЙ КАТАЛОГ И СТАТУС ПЛАГИНОВ ЭКОСИСТЕМЫ (Master Plugin Catalog)
 
-Сводный реестр всех 20 плагинов экосистемы Config Studio, история их развития, текущий статус и сопоставление запланированного функционала с фактически выполненным:
+### 1. 🚀 Официальные плагины в разработке и поддержке
+*Плагины с опубликованными базовыми версиями, находящиеся в активном развитии:*
 
-| Плагин / Репозиторий | Категория | Статус | Запланированный функционал | Выполненный объем vs Бэклог |
+| Плагин / Репозиторий | Категория | Текущая версия | Реализовано в ядре и плагине | 🔨 В работе / Следующий этап |
 |---|---|:---:|---|---|
-| **`config-studio-servers`** | Инфраструктура & Флот | ⚡ **Частично реализован** (v1.5.2) | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding агента, Zero-Secret Vault, Embedded Agent Distribution (.cspkg), Массовая параллельная установка агента (Fleet Batch Provisioning). *(Отложено: Safe Rollout Diff & Approve / Canary-first, Fleet CLI).* | **Выполнено (v1.5.2):** Инвентарь, переключатель, SSH онбординг одиночного узла, стриминг бинарников агента из .cspkg, Vault, кастомные Dropdown с привязкой SSH хостов ядра и ручным вводом, Массовая параллельная установка агентов (Batch Provisioning Engine) с SSE-прогрессом.<br/>**Отложено в бэклог:** Массовая раскатка конфигов (Safe Rollout Engine) и Fleet CLI. |
-| **`config-studio-glance`** | Дашборды & Закладки | 📋 **Запланирован** | 1-Click Baremetal Binary Updater (`glanceapp/glance`), каталог Community Widgets, архитектура `$include`, Any-Document Bookmark Generator (`Alt+B`), 1-Click Traefik Sync, Live Split-Screen предпросмотр (:8080) с авторелоадом. | **Выполнено:** Ядро подготовило `batchRead` (v2.3.3) и Split Layout (v2.3.4).<br/>**Осталось:** Полная реализация плагина по утвержденной спецификации. |
-| **`config-studio-docker`** | Контейнеризация | 📋 **Запланирован** | Визуальный конструктор Compose, библиотека Blueprints (Postgres, Redis, Traefik), Pre-Save удаленная проверка (`docker compose config`), тулбар (`Up -d`, `Down`, `Pull`), SSE-стриминг логов в нижний док, дашборд статусов контейнеров/портов. | **Выполнено:** Базовый синтаксический guard YAML и Log Streaming Service (v2.3.5) ядра.<br/>**Осталось:** Полная реализация плагина по утвержденной спецификации. |
-| **`config-studio-nginx`** | Веб-серверы & Прокси | 💡 **Отложено в бэклог** | Конструктор блоков `server`/`location`/`proxy_pass`, архитектурные шаблоны (SPA, WebSocket, SSL), Pre-Save удаленный синтаксический чекер `nginx -t`, 1-Click менеджер `sites-available` ➔ `sites-enabled`. | **Отложено в бэклог.** Базовое редактирование и подсветка `.conf` закрыты ядром редактора и терминалом. |
-| **`config-studio-systemd`** | Системные службы | 📋 **Запланирован** | Генератор Unit-файлов (.service, .timer, .mount) с изоляцией ресурсов, удаленная валидация `systemd-analyze verify`, контекстная автодетекция службы по открытому конфигу, кнопки тулбара (daemon-reload, restart, status), превью логов. | **Выполнено:** Поддержка синтаксиса INI/Conf и Headless SSH.<br/>**Осталось:** Полная реализация плагина по утвержденной спецификации. |
-| **`config-studio-journal`** | Логи & Наблюдаемость | 🛡️ **Поглощен ядром** (v2.3.5) | Потоковый просмотр `/var/log/*` и `journalctl -f -u <service>` в Bottom Dock без ANSI-мусора, фильтрация по severity, пресеты Systemd/Syslog/Dmesg/Docker. | **100% ВЫПОЛНЕНО И ПОГЛОЩЕНО ЯДРОМ.** Нижняя док-панель ядра (Bottom Dock Strip), стриминг SSE (`/api/logs/stream`) и лаунчер пресетов `LogStreamLauncher.tsx` полностью встроены в ядро редактора. |
-| **`config-studio-crontab`** | Планировщик задач | 📋 **Запланирован** | Визуальный редактор `/etc/crontab`, `/etc/cron.d/*` и пользовательских crontab, конструктор интервалов, человекочитаемый перевод расписания на русский язык, расчет 5 следующих запусков, тестовый запуск команды в песочнице. | **Выполнено:** Базовое ядро редактора и SSH-интеграция.<br/>**Осталось:** Полная реализация плагина по утвержденной спецификации. |
-| **`config-studio-wireguard`** | VPN & Безопасность | 💡 **Отложено в бэклог** | Визуальный конфигуратор `wg0.conf` (сеть, интерфейс, routing NAT), табличный менеджер пиров с автовыделением IP, локальная генерация Curve25519 ключей и QR-кодов для смартфонов, монитор рукопожатий и байт трафика. | **Отложено в бэклог.** Сложная предметная область со специализированными внешними решениями (WireGuard UI / WG-Easy). |
-| **`config-studio-singbox`** | Прокси & Маршрутизация | 💡 **Отложено в бэклог** | Редактор сложных деревьев JSON/JSON5, конструктор протоколов (VLESS Reality, Shadowsocks, Trojan, Hysteria 2), визуальная матрица правил маршрутизации по `geosite`/`geoip`, Pre-Save валидация `sing-box check`. | **Отложено в бэклог.** Узкоспециализированный инструмент маршрутизации, избыточен для универсального ядра. |
-| **`config-studio-makefile`** | DevOps & Сборка | 📋 **Запланирован** | Строгая ассоциация `fileMatches`, автопарсинг целей и docstrings, Action Toolbar сплит-кнопка запуска по `F5`, стриминг процесса компиляции в Bottom Dock с подсветкой ошибок и замером времени. | **Выполнено:** Концепция Action Toolbar и Bottom Dock в ядре.<br/>**Осталось:** Полная реализация плагина по утвержденной спецификации. |
-| **`config-studio-mcp`** | AI & Автоматизация | 📋 **Запланирован** | Официальный сервер Model Context Protocol для Claude/Cursor/Antigravity, стандартные инструменты (`read_config`, `validate_structure`, `diff_config`, `deploy_remote`), Human-in-the-loop Approve Guard, Code Mode песочница Goja (`cs.*`). | **Выполнено:** Песочница Goja и безопасный фасад `cs.*` полностью встроены в ядро (Core v2.3.7, `internal/sandbox`, `POST /api/sandbox/eval`).<br/>**Осталось:** Реализация самого MCP-сервера и UI диалога подтверждения. |
-| **`config-studio-explorer-plus`** | Файловый менеджер | 📋 **Запланирован** | Продвинутый буфер обмена (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`), дублирование файлов в 1 клик, создание быстрых снимков `.bak` перед правками, множественный выбор файлов (Multi-select), расширение контекстного меню. | **Выполнено:** Нативное контекстное меню SFTP и Time Machine в ядре.<br/>**Осталось:** Реализация плагинного расширения файлового дерева. |
-| **`config-studio-traefik`** | Reverse Proxy | 🚀 **Выпущен** (v1.0.0 — v1.2.0) | Многофайловый провайдер `/etc/traefik/rules/` (`mw-*.yml` + `ser-*.yml`), автокомплит, Go to Definition с импульсной подсветкой, Матрица правил, Linter коллизий, Мастер сервисов, Каталог Blueprints (7 рецептов), Traefik Doctor, пакетный опрос `batchRead`. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Репозиторий изолирован, Zero-Binary политика (бинарники удалены из git), релиз `v1.2.0` опубликован на GitHub Releases и в каталоге `registry.json`. |
-| **`config-studio-web-devkit`** | Веб-разработка | ⚡ **В активной разработке** (v1.4.0) | Live Preview HTML/PHP, Chrome Browser Bar, ресайзер устройств, сервер :8085, AST Outline; **Посимвольный Real-Time рендеринг без сохранения (v1.4.0)**, Zero-Jitter скролл, динамический `<title>` и фавиконка; Словари HTML5 (110+ тегов, атрибуты), словари PHP (функции, суперглобалы), Auto-Closing Tags (`<...></...>`, `;`), DOM-валидация парности тегов, библиотека веб-шаблонов Blueprints. | **Выполнено (v1.4.0):** Live Preview с Split Layout, Chrome Bar, сервер :8085, **посимвольный рендеринг в реальном времени (Real-Time Live Preview)**, Zero-Jitter сохранение скролла, авто-извлечение заголовка и фавиконки, упаковщик `pack.js`, внешняя локализация `local.json`, Zero-Binary релиз `v1.4.0` на GitHub Releases.<br/>**Осталось (v1.5.0):** Словари HTML5/PHP, автозакрытие тегов `<...></...>`, автодополнение `;`, DOM-валидация разметки, библиотека Blueprints. |
-| **`config-studio-lang-ru`** | Локализация | 🚀 **Выпущен** (v1.1.0) | Официальный языковой пакет русской локализации интерфейса Config Studio. Внешний словарь `local.json`, динамическое подключение без компиляции JS. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Репозиторий изолирован, опубликован релиз `v1.1.0` на GitHub Releases, зарегистрирован в каталоге. |
-| **`config-studio-lang-en`** | Локализация | 🚀 **Выпущен** (v1.1.0) | Official English Language Pack for Config Studio. Externalized `local.json` dictionary, dynamic hot-plugging without JS recompilation. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Isolated repository, release `v1.1.0` published on GitHub Releases, registered in plugin catalog. |
-| **`config-studio-lang-de`** | Локализация | 🚀 **Выпущен** (v1.1.0) | Offizielles deutsches Sprachpaket für Config Studio. Externes `local.json` Wörterbuch, dynamische Anbindung ohne JS-Neukompilierung. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Isoliertes Repository, Release `v1.1.0` auf GitHub Releases veröffentlicht, im Katalog registriert. |
-| **`config-studio-sysinfo`** | Телеметрия | 🚀 **Выпущен** (v1.2.0) | Сбор метрик CPU/RAM/диска/сети, REST API `/api/sysinfo`, стриминг системной информации, анимированные графики в карточках серверов. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Вынесен в автономный модуль телеметрии ядра и UI-индикаторы. |
-| **`config-studio-terminal`** | Веб-терминал | 🚀 **Выпущен** (v1.1.0) | Полноценный эмулятор xterm.js в нижнем доке, мультисессии, бинарный WebSocket PTY мост, SSH авто-сессии, интеграция с инвентарем. | **100% ВЫПОЛНЕНО И ВЫПУЩЕНО.** Интегрирован непосредственно в нижний док ядра `BottomDockStrip`. |
-| **`config-studio-vault`** | Безопасность | 🛡️ **Поглощен ядром** (v1.9.0) | Хранение паролей, SSH-ключей, токенов и сертификатов с AES-256-GCM шифрованием и мастер-паролем. | **Поглощен ядром.** Реализован как фундаментальный сервис Core Secrets Store & Vault API. |
-| **`config-studio-backup`** | Бэкапы & Версионирование | 🛡️ **Поглощен ядром** (v2.0.0) | Создание снимков конфигураций, версионирование, сравнение изменений и откат в 1 клик. | **Поглощен ядром.** Реализован как визуальная Time Machine с DiffEditor и ревизиями в редакторе Monaco. |
-| **`config-studio-ssh`** | Удаленный доступ | 🛡️ **Поглощен ядром & серверами** | Подключение по SSH ключам и паролям, SFTP выгрузка файлов, выполнение команд на удаленных узлах. | **Поглощен ядром & плагином `servers`.** Реализованы Headless Remote SSH Exec API, SFTP модалка и центральный Host Storage. |
-| **`config-studio-remote-agent`** | Удаленный агент | 🛡️ **Поглощен плагином `servers`** | Легковесный бинарный Go-демон для выполнения операций на удаленных серверах, TOTP авторизация. | **Поглощен плагином `servers`.** Превращен во встроенный агент (Embedded Agent v2.3.0) с прямой доставкой через `.cspkg`. |
+| **`config-studio-servers`** | Инфраструктура & Флот | `v1.6.0` | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент, Batch Provisioning Engine | ▫️ Safe Rollout Engine (Diff & Approve, Canary-first)<br/>▫️ Fleet CLI (параллельный запуск сервисных команд) |
+| **`config-studio-web-devkit`** | Веб-разработка | `v1.4.0` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar, dev-сервер :8085, Split Layout, Zero-Jitter скролл | ▫️ **Этап v1.5.0:** Словари HTML5/PHP, автозакрытие тегов `<...></...>`, автодополнение `;`, DOM-валидатор, Blueprints |
+| **`config-studio-traefik`** | Reverse Proxy | `v1.1.2` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
+| **`config-studio-plugins`** | Каталог & Реестр | `v1.0.0` | Центральный реестр `registry.json`, витрина `ui.html`, 1-Click синхронизация локальных и удаленных источников GitHub | ▫️ Проверка целостности и подписей сторонних community-источников |
+| **Языковые пакеты (`ru`, `en`, `de`)** | Локализация | `v1.1.0` | Внешние словари `local.json`, 100% покрытие интерфейса Core v2.3.6+ без перекомпиляции JS | ▫️ Синхронное обновление словарей при расширении API новых плагинов |
+
+---
+
+### 2. 📋 Новые планируемые плагины (Очередь разработки)
+*Новые расширения экосистемы, создаваемые на базе шаблона `config-studio-plugin-template`:*
+
+| Плагин | Назначение | Готовность ядра | Приоритет |
+|---|---|:---:|:---:|
+| **`config-studio-glance`** | Среда дашбордов Glance, виджеты, архитектура `$include`, автозакладки `Alt+B` | Готово (`batchRead`, Split-Screen) | **P1** |
+| **`config-studio-docker`** | Визуальный конструктор Compose, библиотека Blueprints, стриминг логов в док | Готово (`logStream`, AST Pre-Save) | **P1** |
+| **`config-studio-mcp`** | AI Model Context Protocol сервер для Claude/Cursor/Antigravity | Готово (песочница Goja `cs.*`) | **P2** |
+| **`config-studio-systemd`** | Генератор Unit-файлов (.service, .timer), валидация `systemd-analyze` | Готово (Headless SSH, Conf AST) | **P2** |
+| **`config-studio-makefile`** | Action Toolbar раннер целей `F5`, стриминг процесса компиляции в док | Готово (Toolbar, Bottom Dock) | **P3** |
+| **`config-studio-crontab`** | Визуальный планировщик `/etc/crontab`, конструктор интервалов | Готово (Headless SSH) | **P3** |
+| **`config-studio-explorer-plus`**| Мультивыбор файлов, Time Machine быстрые снимки, расширенный буфер | Готово (Context Menu Provider) | **P3** |
+
+---
+
+### 3. 🛡️ Архитектурная оптимизация: компоненты, поглощенные ядром
+<details>
+<summary><b>Показать 7 сервисов, перенесенных из плагинов в базовое ядро Config Studio</b></summary>
+
+В процессе эволюции архитектуры Core First следующие 7 направлений были встроены напрямую в ядро для повышения производительности, безопасности и устранения лишних зависимостей:
+1. **`Core Secrets & Vault`** (ранее `config-studio-vault`): безопасное хранение ключей и паролей с AES-256-GCM шифрованием и мастер-паролем.
+2. **`Headless SSH & SFTP`** (ранее `config-studio-ssh`): неинтерактивное удаленное исполнение команд, SFTP-клиент и Host Storage.
+3. **`Web Terminal (PTY)`** (ранее `config-studio-terminal`): эмулятор xterm.js с WebSocket PTY мостом в нижней панели `BottomDockStrip`.
+4. **`Log Streaming Engine`** (ранее `config-studio-journal`): Server-Sent Events канал логов `/api/logs/stream` с пресетами Docker, Journalctl, Syslog.
+5. **`Time Machine Backups`** (ранее `config-studio-backup`): автоматические ревизии файлов, визуальный DiffEditor и откат изменений в Monaco.
+6. **`Hardware Telemetry`** (ранее `config-studio-sysinfo`): сбор метрик CPU/RAM/диска и системный монитор.
+7. **`Embedded Agent Engine`** (ранее `config-studio-remote-agent`): бинарный демон consolidated прямо внутрь плагина `servers` с доставкой через `.cspkg`.
+
+</details>
 
 ---
 
