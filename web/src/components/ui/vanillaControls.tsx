@@ -152,6 +152,7 @@ export interface VanillaScrollAreaConfig {
   minHeight?: string | number;
   height?: string | number;
   horizontalWheel?: boolean;
+  fillHeight?: boolean;
   className?: string;
   contentClassName?: string;
 }
@@ -179,7 +180,9 @@ export function mountScrollArea(
 ): VanillaScrollAreaController {
   let root: Root | null = createRoot(container);
   const contentEl = document.createElement('div');
-  contentEl.className = config.contentClassName || 'min-w-0';
+  const shouldFill = Boolean(config.fillHeight) || Boolean(config.contentClassName?.includes('h-full'));
+  contentEl.className = config.contentClassName || (shouldFill ? 'h-full min-w-0' : 'min-w-0');
+  const wrapperClass = shouldFill ? 'h-full min-h-full' : 'min-h-full';
 
   root.render(
     <ScrollArea
@@ -189,9 +192,9 @@ export function mountScrollArea(
       height={config.height}
       horizontalWheel={config.horizontalWheel}
       className={config.className || 'h-full'}
-      contentClassName="min-h-full"
+      contentClassName={wrapperClass}
     >
-      <SlotHost slot={contentEl} />
+      <SlotHost slot={contentEl} className={shouldFill ? 'h-full' : undefined} />
     </ScrollArea>
   );
 
