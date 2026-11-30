@@ -161,6 +161,7 @@ export interface ModalHeaderProps {
   subtitle?: React.ReactNode;
   badge?: React.ReactNode;
   icon?: React.ReactNode;
+  actions?: React.ReactNode;
   children?: React.ReactNode;
   onClose?: () => void;
   showClose?: boolean;
@@ -172,6 +173,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   subtitle,
   badge,
   icon,
+  actions,
   children,
   onClose,
   showClose = true,
@@ -205,6 +207,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
       </div>
 
       <div className="flex items-center space-x-1.5 shrink-0 ml-3">
+        {actions}
         {ctx.allowMaximize && (
           <button
             type="button"

@@ -354,7 +354,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       {/* Floating Dropdown Menu */}
       {isOpen && (
         <div
-          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} min-w-full z-50 bg-base-surface border border-base-border rounded-xl shadow-2xl overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100 flex flex-col ${
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} min-w-full z-[70] bg-base-surface border border-base-border rounded-xl shadow-2xl overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100 flex flex-col ${
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } ${menuClassName}`}
           style={{ maxHeight: '280px' }}

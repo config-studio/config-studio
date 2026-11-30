@@ -5,6 +5,12 @@ import { telemetry } from './telemetry';
 import { logStreamService, OpenLogStreamOptions } from './logStream';
 import { mountDropdown } from '../components/ui/vanillaDropdown';
 import {
+  mountCheckbox,
+  mountToggle,
+  mountScrollArea,
+  mountModal,
+} from '../components/ui/vanillaControls';
+import {
   PluginItem,
   OpenFile,
   OpenFileOptions,
@@ -611,6 +617,18 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
         },
         renderDropdown: (container: HTMLElement, config: any) => {
           return mountDropdown(container, config);
+        },
+        renderCheckbox: (container: HTMLElement, config: any) => {
+          return mountCheckbox(container, config);
+        },
+        renderToggle: (container: HTMLElement, config: any) => {
+          return mountToggle(container, config);
+        },
+        renderScrollArea: (container: HTMLElement, config?: any) => {
+          return mountScrollArea(container, config);
+        },
+        renderModal: (config: any) => {
+          return mountModal(config);
         },
       },
       sysinfo: {

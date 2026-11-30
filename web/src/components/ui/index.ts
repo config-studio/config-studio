@@ -7,6 +7,7 @@ export * from './Textarea';
 export * from './Select';
 export * from './Dropdown';
 export * from './vanillaDropdown';
+export * from './vanillaControls';
 export * from './Badge';
 export * from './Tabs';
 export * from './Card';
