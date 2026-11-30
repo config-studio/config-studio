@@ -1,6 +1,27 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ToolbarButtonDef, OpenFile } from '../types';
-import { Play, ChevronDown, Check, Globe, Server, Terminal, Sparkles, Command, CheckCircle2 } from 'lucide-react';
+import { ToolbarButtonDef, SplitActionOption, OpenFile } from '../types';
+import {
+  Play,
+  ChevronDown,
+  Check,
+  Globe,
+  Server,
+  Terminal,
+  Sparkles,
+  Command,
+  CheckCircle2,
+  Cpu,
+  Box,
+  Clock,
+  LayoutDashboard,
+  Wrench,
+  Settings,
+  FileText,
+  RefreshCw,
+  Activity,
+  Shield,
+  Folder,
+} from 'lucide-react';
 
 interface ActionToolbarProps {
   buttons: ToolbarButtonDef[];
@@ -87,8 +108,14 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
         );
         if (defaultBtn) {
           e.preventDefault();
-          const selectedOptId = activeOptions[defaultBtn.id] || defaultBtn.options?.[0]?.id;
-          defaultBtn.onClick(selectedOptId);
+          const defaultOpt = defaultBtn.options?.find((o) => o.isDefault) || defaultBtn.options?.[0];
+          const selectedOptId = activeOptions[defaultBtn.id] || defaultBtn.activeOptionId || defaultOpt?.id;
+          const activeOpt = defaultBtn.options?.find((o) => o.id === selectedOptId) || defaultOpt;
+          if (activeOpt) {
+            triggerOption(defaultBtn, activeOpt);
+          } else {
+            defaultBtn.onClick(selectedOptId);
+          }
         }
       }
     };
@@ -102,7 +129,8 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
   }
 
   const renderIcon = (iconName?: string) => {
-    switch (iconName) {
+    const key = iconName?.trim().toLowerCase();
+    switch (key) {
       case 'globe':
       case 'network':
         return <Globe size={12} />;
@@ -116,11 +144,51 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
         return <Sparkles size={12} />;
       case 'command':
         return <Command size={12} />;
+      case 'cpu':
+        return <Cpu size={12} />;
+      case 'box':
+      case 'package':
+      case 'container':
+        return <Box size={12} />;
+      case 'clock':
+      case 'timer':
+        return <Clock size={12} />;
+      case 'layout-dashboard':
+      case 'dashboard':
+      case 'grid':
+        return <LayoutDashboard size={12} />;
+      case 'wrench':
+      case 'tool':
+        return <Wrench size={12} />;
+      case 'settings':
+      case 'cog':
+        return <Settings size={12} />;
+      case 'file-text':
+      case 'file':
+        return <FileText size={12} />;
+      case 'refresh':
+      case 'refresh-cw':
+        return <RefreshCw size={12} />;
+      case 'activity':
+        return <Activity size={12} />;
+      case 'shield':
+        return <Shield size={12} />;
+      case 'folder':
+        return <Folder size={12} />;
       default:
-        if (iconName && iconName.length <= 4 && !iconName.includes('-')) {
-          return <span className="text-xs">{iconName}</span>;
+        // Only treat non-ASCII emoji icons as inline glyph text; ASCII names fall back to Play
+        if (iconName && iconName.length <= 4 && /[^\x00-\x7F]/.test(iconName)) {
+          return <span className="text-xs leading-none">{iconName}</span>;
         }
         return <Play size={11} fill="currentColor" />;
+    }
+  };
+
+  const triggerOption = (btn: ToolbarButtonDef, opt: SplitActionOption) => {
+    if (typeof opt.onClick === 'function') {
+      opt.onClick();
+    } else {
+      btn.onClick(opt.id);
     }
   };
 
@@ -131,8 +199,9 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
     >
       {activeButtons.map((btn) => {
         const hasOptions = btn.options && btn.options.length > 0;
-        const currentOptId = activeOptions[btn.id] || btn.activeOptionId || btn.options?.[0]?.id;
-        const activeOption = btn.options?.find((o) => o.id === currentOptId) || btn.options?.[0];
+        const defaultOption = btn.options?.find((o) => o.isDefault) || btn.options?.[0];
+        const currentOptId = activeOptions[btn.id] || btn.activeOptionId || defaultOption?.id;
+        const activeOption = btn.options?.find((o) => o.id === currentOptId) || defaultOption;
 
         // 1. Split Action Button [ ▶ Run: build | ▾ ]
         if (hasOptions && activeOption) {
@@ -142,13 +211,13 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
             : `${btn.label} ${activeOption.label}`;
 
           return (
-            <div key={btn.id} className="relative inline-flex items-center rounded-lg shadow-xs">
+            <div key={btn.id} className="relative inline-flex items-stretch rounded-lg shadow-xs shrink-0">
               {/* Main Action Trigger in 1 click (Ghost/Outline) */}
               <button
                 type="button"
-                onClick={() => btn.onClick(activeOption.id)}
-                title={btn.title || `${displayLabel} (${activeOption.shortcut || 'F5'})`}
-                className="flex items-center space-x-1.5 px-2.5 py-1 text-xs font-semibold rounded-l-lg border border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] active:scale-[0.98] transition cursor-pointer"
+                onClick={() => triggerOption(btn, activeOption)}
+                title={btn.title || `${displayLabel}${activeOption.shortcut ? ` (${activeOption.shortcut})` : ''}`}
+                className="flex items-center space-x-1.5 px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap rounded-l-lg border border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] active:scale-[0.98] transition cursor-pointer"
               >
                 {renderIcon(activeOption.icon || btn.icon)}
                 <span>{displayLabel}</span>
@@ -159,7 +228,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
                 type="button"
                 onClick={() => setOpenDropdownId(isDropdownOpen ? null : btn.id)}
                 title="Переключить действие / цель"
-                className="px-1.5 py-1 text-xs rounded-r-lg border-y border-r border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] transition cursor-pointer flex items-center justify-center"
+                className="px-2 py-1 text-xs leading-4 self-stretch rounded-r-lg border-y border-r border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] transition cursor-pointer flex items-center justify-center shrink-0"
               >
                 <ChevronDown
                   size={12}
@@ -170,11 +239,11 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
               {/* Split Action Dropdown Menu */}
               {isDropdownOpen && (
                 <div
-                  className="absolute right-0 top-full mt-1.5 w-56 bg-base-surface border border-base-border rounded-xl shadow-2xl py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+                  className="absolute right-0 top-full mt-1.5 min-w-full w-max max-w-[360px] bg-base-surface border border-base-border rounded-xl shadow-2xl py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
                   style={{ boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)' }}
                 >
-                  <div className="px-3 py-1.5 border-b border-base-border text-[10px] uppercase font-semibold text-[var(--text-muted)] tracking-wider">
-                    Выберите действие ({currentFile?.name})
+                  <div className="px-3 py-1.5 border-b border-base-border text-[10px] uppercase font-semibold text-[var(--text-muted)] tracking-wider truncate">
+                    Выберите действие{currentFile?.name ? ` (${currentFile.name})` : ''}
                   </div>
                   <div className="max-h-56 overflow-y-auto py-1">
                     {btn.options?.map((opt) => {
@@ -186,7 +255,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
                           onClick={() => {
                             setActiveOptions((prev) => ({ ...prev, [btn.id]: opt.id }));
                             btn.onSelectOption?.(opt.id);
-                            btn.onClick(opt.id);
+                            triggerOption(btn, opt);
                             setOpenDropdownId(null);
                           }}
                           className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition ${
@@ -224,7 +293,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
             type="button"
             onClick={() => btn.onClick()}
             title={btn.title || btn.label}
-            className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] shadow-xs transition flex items-center space-x-1.5 cursor-pointer active:scale-[0.98]"
+            className="px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap shrink-0 rounded-lg border border-base-border bg-base-surface/90 hover:bg-accent/15 hover:border-accent hover:text-accent text-[var(--text-primary)] shadow-xs transition flex items-center space-x-1.5 cursor-pointer active:scale-[0.98]"
           >
             {renderIcon(btn.icon)}
             <span>{btn.label}</span>

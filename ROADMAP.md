@@ -30,7 +30,7 @@
 | **`config-studio-traefik`** | Reverse Proxy | `v1.1.2` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
 | **`config-studio-glance`** | Дашборды | `v1.0.0` | Split Preview, каталог Community Widgets с Diff и `${ENV_VAR}`, `$include` навигация и линтер, закладки `Alt+B`, Traefik `batchRead`/SFTP синк, Updater Baremetal/Docker | ▫️ Поллинг обновлений виджетов по расписанию |
 | **`config-studio-docker`** | Контейнеры | `v1.0.0` | Неблокирующая проверка `docker compose config` со строками (Warning), Local/SSH/Agent + probe Docker, Split-панель контейнеров и логов, минимальный конструктор | ▫️ Редактор `.env` секретов стека |
-| **`config-studio-systemd`** | Демоны Linux | `v1.0.0` | Панель служб в стиле Traefik (Start/Stop/Restart/Enable/Disable), Local/SSH/Agent, `systemd-analyze verify`, базовый конструктор `.service`/`.timer`, `journalctl` в док | ▫️ Пресеты Security Hardening в конструкторе |
+| **`config-studio-systemd`** | Демоны Linux | `v1.0.1` | Панель служб `xxl` (Start/Stop/Restart/Enable/Disable), Local/SSH/Agent, `systemd-analyze verify`, базовый конструктор `.service`/`.timer`, `journalctl` в док | ▫️ Пресеты Security Hardening в конструкторе |
 | **`config-studio-crontab`** | Планировщик | `v1.0.0` | Простой конструктор интервалов без цифр, русский Humanizer, расчёт 5 запусков, `@reboot`/`crontab -l` (Local/SSH/Agent), Linter, тестовый запуск | ▫️ Импорт системных systemd-timers в общую ленту |
 | **`config-studio-explorer-plus`** | Проводник | `v1.0.0` | Мультивыбор файлов через `Ctrl+Click` в ядре `FileExplorer`, буфер обмена `Ctrl+C`/`X`/`V` по фокусу, вставка с постфиксом `_copy`, групповое удаление | ▫️ Операции над директориями |
 | **`config-studio-plugins`** | Каталог & Реестр | `v1.0.0` | Центральный реестр `registry.json`, витрина `ui.html`, 1-Click синхронизация локальных и удаленных источников GitHub | ▫️ Проверка целостности и подписей сторонних community-источников |
@@ -386,9 +386,9 @@
   - [x] Неблокирующий валидатор `docker compose config` (`onFileSave` + кнопка) с парсингом номеров строк в Warning-маркеры Monaco.
   - [x] Правая Split-панель управления стеком (`Up -d`, `Down`, `Restart`, `Pull`), список контейнеров, порты и логи в Bottom Dock (`logs.openStream`).
   - [x] Минимальный конструктор сервиса (`name`, `image`, `network`, `volume`).
-- [x] **`config-studio-systemd v1.0.0` (P2)**:
-  - [x] Матричная панель служб в стиле Traefik с фильтрами, `sudo`, автодетектом юнита (`nginx.conf` → `nginx.service`) и кнопками Start/Stop/Restart/Enable/Disable/`daemon-reload` для Local / SSH / Agent.
-  - [x] Валидатор `systemd-analyze verify` + оффлайн-линтер, базовый конструктор `.service`/`.timer` и стриминг `journalctl` в Bottom Dock.
+- [x] **`config-studio-systemd v1.0.1` (P2)**:
+  - [x] Матричная панель служб в стиле Traefik (`xxl`-окно, внутренний скролл, максимизация) с фильтрами, `sudo`, автодетектом юнита (`nginx.conf` → `nginx.service`) и кнопками Start/Stop/Restart/Enable/Disable/`daemon-reload` для Local / SSH / Agent.
+  - [x] Валидатор `systemd-analyze verify` + оффлайн-линтер, базовый конструктор `.service`/`.timer`, стриминг `journalctl` в Bottom Dock и исправление Split-кнопки `ActionToolbar` (иконки, высота chevron, `opt.onClick`) в ядре `v2.3.11`.
 - [x] **`config-studio-crontab v1.0.0` (P3)**:
   - [x] Простой человекочитаемый конструктор интервалов без заучивания цифр, русский Humanizer и расчёт ближайших 5 запусков.
   - [x] Загрузка и применение `crontab -l` / `/etc/crontab` (Local / SSH / Agent) во вкладку `openCustomTab`, макросы (`@reboot`, `@daily`...), Linter и `[ ▶ Тестовый запуск ]`.
