@@ -26,25 +26,20 @@
 | Плагин / Репозиторий | Категория | Текущая версия | Реализовано в ядре и плагине | 🔨 В работе / Следующий этап |
 |---|---|:---:|---|---|
 | **`config-studio-servers`** | Инфраструктура & Флот | `v1.6.0` | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент, Batch Provisioning Engine | ▫️ Safe Rollout Engine (Diff & Approve, Canary-first)<br/>▫️ Fleet CLI (параллельный запуск сервисных команд) |
-| **`config-studio-web-devkit`** | Веб-разработка | `v1.4.0` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar, dev-сервер :8085, Split Layout, Zero-Jitter скролл | ▫️ **Этап v1.5.0:** Словари HTML5/PHP, автозакрытие тегов `<...></...>`, автодополнение `;`, DOM-валидатор, Blueprints |
+| **`config-studio-web-devkit`** | Веб-разработка | `v1.5.0` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar, dev-сервер :8085, Split Layout, Zero-Jitter скролл, словари HTML5/PHP (110+ тегов, суперглобалы), Auto-Closing Tags, DOM Linter, Web Blueprints | ▫️ Интеграция с DevTools Console, Emmet abbreviations |
 | **`config-studio-traefik`** | Reverse Proxy | `v1.1.2` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
+| **`config-studio-glance`** | Дашборды | `v1.0.0` | Split Preview, каталог Community Widgets с Diff и `${ENV_VAR}`, `$include` навигация и линтер, закладки `Alt+B`, Traefik `batchRead`/SFTP синк, Updater Baremetal/Docker | ▫️ Поллинг обновлений виджетов по расписанию |
+| **`config-studio-docker`** | Контейнеры | `v1.0.0` | Неблокирующая проверка `docker compose config` со строками (Warning), Local/SSH/Agent + probe Docker, Split-панель контейнеров и логов, минимальный конструктор | ▫️ Редактор `.env` секретов стека |
+| **`config-studio-systemd`** | Демоны Linux | `v1.0.0` | Панель служб в стиле Traefik (Start/Stop/Restart/Enable/Disable), Local/SSH/Agent, `systemd-analyze verify`, базовый конструктор `.service`/`.timer`, `journalctl` в док | ▫️ Пресеты Security Hardening в конструкторе |
+| **`config-studio-crontab`** | Планировщик | `v1.0.0` | Простой конструктор интервалов без цифр, русский Humanizer, расчёт 5 запусков, `@reboot`/`crontab -l` (Local/SSH/Agent), Linter, тестовый запуск | ▫️ Импорт системных systemd-timers в общую ленту |
+| **`config-studio-explorer-plus`** | Проводник | `v1.0.0` | Мультивыбор файлов через `Ctrl+Click` в ядре `FileExplorer`, буфер обмена `Ctrl+C`/`X`/`V` по фокусу, вставка с постфиксом `_copy`, групповое удаление | ▫️ Операции над директориями |
 | **`config-studio-plugins`** | Каталог & Реестр | `v1.0.0` | Центральный реестр `registry.json`, витрина `ui.html`, 1-Click синхронизация локальных и удаленных источников GitHub | ▫️ Проверка целостности и подписей сторонних community-источников |
 | **Языковые пакеты (`ru`, `en`, `de`)** | Локализация | `v1.1.0` | Внешние словари `local.json`, 100% покрытие интерфейса Core v2.3.6+ без перекомпиляции JS | ▫️ Синхронное обновление словарей при расширении API новых плагинов |
 
 ---
 
 ### 2. 📋 Новые планируемые плагины (Очередь разработки)
-*Новые расширения экосистемы, создаваемые на базе шаблона `config-studio-plugin-template`:*
-
-| Плагин | Назначение | Готовность ядра | Приоритет |
-|---|---|:---:|:---:|
-| **`config-studio-glance`** | Среда дашбордов Glance, виджеты, архитектура `$include`, автозакладки `Alt+B` | Готово (`batchRead`, Split-Screen) | **P1** |
-| **`config-studio-docker`** | Визуальный конструктор Compose, библиотека Blueprints, стриминг логов в док | Готово (`logStream`, AST Pre-Save) | **P1** |
-| **`config-studio-mcp`** | AI Model Context Protocol сервер для Claude/Cursor/Antigravity | Готово (песочница Goja `cs.*`) | **P2** |
-| **`config-studio-systemd`** | Генератор Unit-файлов (.service, .timer), валидация `systemd-analyze` | Готово (Headless SSH, Conf AST) | **P2** |
-| **`config-studio-makefile`** | Action Toolbar раннер целей `F5`, стриминг процесса компиляции в док | Готово (Toolbar, Bottom Dock) | **P3** |
-| **`config-studio-crontab`** | Визуальный планировщик `/etc/crontab`, конструктор интервалов | Готово (Headless SSH) | **P3** |
-| **`config-studio-explorer-plus`**| Мультивыбор файлов, Time Machine быстрые снимки, расширенный буфер | Готово (Context Menu Provider) | **P3** |
+*Очередь разработки перенесена: `glance`, `docker`, `systemd`, `crontab`, `explorer-plus` перешли в статус **`v1.0.0`** (таблица выше); `mcp` и `makefile` отложены в раздел «Отложенные задачи и бэклог» ниже.*
 
 ---
 
@@ -359,62 +354,77 @@
 
 ---
 
-### 13. `config-studio-web-devkit` (Web DevKit & Live Environment — v1.4.0 выпущен, Этап v1.5.0)
+### 13. `config-studio-web-devkit` (Web DevKit & Live Environment — v1.5.0 выпущен)
 *Полноценная среда веб-верстки и PHP-разработки: словари тегов, автозакрытие парных тегов, DOM-валидация и веб-шаблоны.*
 
-- **Текущее состояние:** Выпущены версии v1.0.0 — v1.4.0 (Live Preview в iframe со Split API v2.3.4, **посимвольный рендеринг в реальном времени Real-Time Live Preview без сохранения в v1.4.0**, Zero-Jitter скролл, динамический заголовок `<title>` и фавиконка, имитация панели Chrome Browser, выбор устройств Desktop 1280px / Tablet 768px / Mobile 375px, запуск встроенного сервера :8085, AST Outline HTML/PHP, Zero-Binary упаковщик `pack.js`, внешняя локализация `local.json`).
+- **Текущее состояние:** Выпущены версии v1.0.0 — v1.5.0 (Live Preview в iframe со Split API v2.3.4, посимвольный рендеринг в реальном времени Real-Time Live Preview без сохранения в v1.4.0, Zero-Jitter скролл, динамический заголовок `<title>` и фавиконка, имитация панели Chrome Browser, выбор устройств Desktop / Tablet / Mobile, запуск встроенного сервера :8085, AST Outline HTML/PHP, словари HTML5 с 110+ тегами и атрибутами, словари PHP с суперглобалами и 100+ функциями, Auto-Closing Tags, клиентский DOM Structure Linter с Warning-маркерами, библиотека веб-шаблонов Blueprints, Zero-Binary сборщик `pack.js`, внешняя локализация `local.json`).
 - **Файловые ассоциации (`fileMatches`):** `[".html", ".htm", ".xhtml", ".php", ".phtml", ".svg", ".vue", ".css", ".js"]`.
 - **Требуемые разрешения ядра (`permissions`):** `ui.splitWebview`, `ui.panels`, `ui.toolbar`, `ui.contextMenu`, `terminal.exec`, `network.bind`.
 
-#### ✅ Выполненный функционал Релиза v1.4.0 (Real-Time Live Rendering):
-- [x] **Посимвольный рендеринг в реальном времени (Real-Time Live Preview)**:
-  - [x] Мгновенное обновление `srcdoc` во фрейме прямо во время набора текста без необходимости сохранения (`Ctrl+S`).
-  - [x] Привязка к слушателям Monaco Editor `model.onDidChangeContent` и `editor.onDidChangeModel` с адаптивным дебаунсом 75 мс.
-  - [x] Безопасное чтение контента напрямую из активного редактора (`getCurrentEditorContent`).
-- [x] **Сохранение скролла без дергания (Zero-Jitter Scroll Retention)**:
-  - [x] Автоматическое сохранение координат `scrollX` и `scrollY` перед перезагрузкой фрейма и их бесшовное восстановление на `onload`.
-- [x] **Динамический заголовок и фавиконка**:
-  - [x] Парсинг `<title>` и `<link rel="icon">` из редактируемого документа в реальном времени с обновлением заголовка и иконки вкладки в эмуляторе Chrome.
-- [x] **Элементы управления**:
-  - [x] Кнопка включения/выключения `[ ⚡ Real-Time ]` в панели управления вьюпортом.
-  - [x] Пульсирующий индикатор активности `⚡ Real-Time` в строке URL браузера.
-- [x] **Zero-Binary упаковка и локализация**:
-  - [x] Полное удаление бинарных файлов `.cspkg` из репозитория git, настройка `.gitignore`.
-  - [x] Автономный сборщик пакетов `pack.js` с валидным 48-байтным бинарным заголовком `CSPK\x01`.
-  - [x] Внешний файл локализации `local.json` для мгновенной интернационализации.
-  - [x] Официальный релиз `v1.4.0` на GitHub Releases со всеми пакетами (`.cspkg` и `.zip`).
-
-#### 📋 Запланированный функционал Этапа v1.5.0:
-- [ ] **Словари тегов и атрибутов HTML5 (HTML5 Dictionaries & Completions)**:
-  - [ ] Полный словарь всех стандартных 110+ тегов HTML5 с описанием и сниппетами: структурные (`header`, `nav`, `main`, `footer`, `section`, `article`, `aside`), медиа (`video`, `audio`, `picture`, `source`, `canvas`, `figure`, `figcaption`), формы (`form`, `input`, `textarea`, `select`, `option`, `button`, `label`, `fieldset`, `legend`), интерактивные (`details`, `summary`, `dialog`, `template`, `slot`), таблицы (`table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`).
-  - [ ] Контекстный словарь HTML-атрибутов: общие (`id`, `class`, `style`, `title`, `hidden`, `tabindex`), атрибуты форм (`action`, `method`, `type`, `name`, `value`, `placeholder`, `required`, `disabled`, `readonly`, `pattern`), ссылки и медиа (`href`, `target`, `rel`, `src`, `alt`, `loading="lazy"`), доступность (`aria-*`, `role`).
-- [ ] **Словари функций и суперглобалов PHP (PHP Dictionaries & IntelliSense)**:
-  - [ ] Справочник и автодополнение всех суперглобальных массивов PHP с документацией: `$_GET`, `$_POST`, `$_SERVER`, `$_SESSION`, `$_COOKIE`, `$_FILES`, `$_ENV`, `$_REQUEST`, `$GLOBALS`.
-  - [ ] Словарь ключевых встроенных функций PHP по категориям:
-    - Строковые: `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `substr`, `trim`, `explode`, `implode`, `str_replace`, `sprintf`.
-    - Массивы: `count`, `in_array`, `array_key_exists`, `array_map`, `array_filter`, `array_merge`, `array_push`, `array_column`.
-    - JSON & HTTP: `json_encode`, `json_decode`, `header`, `http_response_code`, `setcookie`.
-    - Дата & Время: `date`, `time`, `strtotime`, `DateTimeImmutable`.
-    - Базы данных & PDO: `new PDO(...)`, `prepare`, `execute`, `fetch`, `fetchAll`.
-- [ ] **Автоматическое закрытие тегов и пунктуации (Auto-Closing Tags & Auto-Close Pairs)**:
-  - [ ] Реализация Auto Closing Tags для HTML/PHP в Monaco Editor: при вводе завершающего символа `>` открывающего не-void тега (например, `<div>`, `<section>`, `<span>`) автоматически подставляется парный закрывающий тег `</div>` с установкой курсора между тегами.
-  - [ ] Умное закрытие: игнорирование void-элементов HTML5 (`<br>`, `<hr>`, `<img>`, `<input>`, `<meta>`, `<link>`), в которых закрывающий тег недопустим.
-  - [ ] Автодополнение парных символов и кавычек: автозакрытие `<?php ... ?>`, кавычек в атрибутах `class=""` и автоподстановка завершающей точки с запятой `;` при переходе на новую строку в PHP.
-- [ ] **DOM-валидация структуры разметки (HTML DOM Structure Linter)**:
-  - [ ] Интеллектуальный анализатор парности тегов на клиенте без внешних тяжелых зависимостей.
-  - [ ] Обнаружение незакрытых блочных тегов (например, открыт `<div class="container">`, но файл закончился без `</div>`).
-  - [ ] Обнаружение некорректного пересечения тегов (Invalid Tag Nesting: `<b><i>text</b></i>`).
-  - [ ] Вывод диагностических маркеров ошибок в Monaco Editor (подчеркивание проблемных мест волнистой линией с подсказкой и номером строки).
-- [ ] **Каталог веб-шаблонов (Web Blueprints Library)**:
-  - [ ] Расширение Launchpad и меню New File готовыми рецептами:
-    - Landing Page: чистый современный лендинг на Tailwind CDN.
-    - Auth Screen: форма входа / регистрации с валидацией.
-    - Dashboard Layout: боковое меню, хедер и адаптивная сетка карточек.
-    - PHP REST API Endpoint: контроллер обработки JSON-запросов с CORS, заголовками и ответом `200 OK`.
+#### 📋 Запланированный функционал следующих этапов:
+- [ ] **Интеграция с DevTools Console**: перехват и отображение логов `console.log`, `console.error` из iframe прямо во встроенную панель терминала/дока.
+- [ ] **Поддержка Emmet-сокращений**: разворачивание аббревиатур (например, `div.container>ul>li*3`) по клавише Tab в Monaco Editor.
 
 ---
 
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
+
+<details>
+<summary><b>🚀 Детали волны релизов плагинов v1.0.0: glance, docker, systemd, crontab, explorer-plus + Core FileExplorer Ctrl+Click</b></summary>
+
+- [x] **Core First (`config-studio`)**:
+  - [x] Поддержка `Ctrl+Click` мультивыбора файлов в `FileExplorer.tsx` с визуальной подсветкой и передачей `selectedPaths` / `selectedItems` в `ContextMenuTarget` (`types.ts`, `config-studio.d.ts`).
+  - [x] Экспозиция фокусированного контейнера `[data-cs-explorer="true"]` и `window.__CS_EXPLORER_SELECTION__` для безопасных горячих клавиш буфера обмена.
+- [x] **`config-studio-glance v1.0.0` (P1)**:
+  - [x] Правая Split-панель Live Preview с Chrome Bar, выбором ширины устройств, кнопками быстрого запуска.
+  - [x] Каталог Community Widgets с поддержкой оффлайн-шаблонов и Diff-сверкой из `github.com/glanceapp/community-widgets` перед установкой в `widgets/*.yml` (`$include`), плюс сохранение секретов в Core Vault со стандартным синтаксисом `${ENV_VAR}` и `.env`.
+  - [x] Поддержка `$include`: Go to Definition (`F12`), предупреждающий линтер (`fs.batchRead`) и вынос выделения в `widgets/*.yml`.
+  - [x] Умный генератор закладок `Alt+B` + синхронизация с Traefik через `fs.batchRead` / `sftpBatchRead` с отдельным IP хоста Traefik.
+  - [x] Нативный и скриптовый Updater Glance (Baremetal `/opt/glance/glance` + `systemctl` и Docker Compose) для Local / SSH / Agent.
+- [x] **`config-studio-docker v1.0.0` (P1)**:
+  - [x] Сканер Compose-стеков по папкам (`**/docker-compose.yml`, `**/compose.yaml`), проба доступности Docker (`docker compose version`) на Local / SSH / Agent.
+  - [x] Неблокирующий валидатор `docker compose config` (`onFileSave` + кнопка) с парсингом номеров строк в Warning-маркеры Monaco.
+  - [x] Правая Split-панель управления стеком (`Up -d`, `Down`, `Restart`, `Pull`), список контейнеров, порты и логи в Bottom Dock (`logs.openStream`).
+  - [x] Минимальный конструктор сервиса (`name`, `image`, `network`, `volume`).
+- [x] **`config-studio-systemd v1.0.0` (P2)**:
+  - [x] Матричная панель служб в стиле Traefik с фильтрами, `sudo`, автодетектом юнита (`nginx.conf` → `nginx.service`) и кнопками Start/Stop/Restart/Enable/Disable/`daemon-reload` для Local / SSH / Agent.
+  - [x] Валидатор `systemd-analyze verify` + оффлайн-линтер, базовый конструктор `.service`/`.timer` и стриминг `journalctl` в Bottom Dock.
+- [x] **`config-studio-crontab v1.0.0` (P3)**:
+  - [x] Простой человекочитаемый конструктор интервалов без заучивания цифр, русский Humanizer и расчёт ближайших 5 запусков.
+  - [x] Загрузка и применение `crontab -l` / `/etc/crontab` (Local / SSH / Agent) во вкладку `openCustomTab`, макросы (`@reboot`, `@daily`...), Linter и `[ ▶ Тестовый запуск ]`.
+- [x] **`config-studio-explorer-plus v1.0.0` (P3)**:
+  - [x] Групповое копирование, вырезание и удаление файлов (`Ctrl+Click` мультивыбор), фокус-безопасные горячие клавиши `Ctrl+C`/`X`/`V` и вставка с постфиксом `_copy`.
+
+</details>
+
+<details>
+<summary><b>🌐 Детали релиза config-studio-web-devkit v1.5.0: HTML5/PHP Dictionaries, Autoclose, DOM Linter, Blueprints (ПОЛНОСТЬЮ РЕАЛИЗОВАНО И ВЫПУЩЕНО В РЕЛИЗ)</b></summary>
+
+- [x] **Словари тегов и атрибутов HTML5 (HTML5 Dictionaries & Completions)**:
+  - [x] Полная модульная база всех 110+ стандартных тегов HTML5 (W3C/WHATWG) с описаниями, сниппетами и поддержкой пустого статуса (void).
+  - [x] Контекстный автокомплит глобальных (`id`, `class`, `style`, `title`, `aria-*`), формных (`action`, `method`, `type`, `placeholder`, `required`) и медиа (`src`, `href`, `alt`, `loading="lazy"`) атрибутов.
+  - [x] Готовые сниппеты: полноценный HTML5 шаблон с Tailwind CDN, формы с методом POST, карточки и навигационные панели.
+- [x] **Словари функций и суперглобалов PHP (PHP Dictionaries & IntelliSense)**:
+  - [x] Справочник и автодополнение всех 9 суперглобальных массивов PHP с подробной документацией: `$_GET`, `$_POST`, `$_SERVER`, `$_SESSION`, `$_COOKIE`, `$_FILES`, `$_ENV`, `$_REQUEST`, `$GLOBALS`.
+  - [x] Словарь 100+ функций стандартной библиотеки PHP с типами аргументов и возвращаемых значений: строки, массивы, JSON, даты, cURL, PDO, HTTP-заголовки и валидация.
+- [x] **Автоматическое закрытие тегов (Auto-Closing Tags)**:
+  - [x] Интеллектуальный слушатель Monaco Editor: при вводе завершающего символа `>` открывающего не-void тега автоматически подставляется `</tag>`.
+  - [x] Курсор остается точно между тегами: `<tag>|</tag>`.
+  - [x] Защита от дублирования и исключение пустых тегов (`img`, `input`, `br`, `hr`, `meta`, `link`), комментариев и самозакрывающихся тегов.
+- [x] **Клиентский DOM-линтер структуры документа (DOM Structure Linter)**:
+  - [x] Клиентский парсер сбалансированности тегов на чистом JS без тяжелых зависимостей с дебаунсом 300 мс.
+  - [x] Обнаружение незакрытых тегов, нарушений вложенности (`<b><i></b></i>`) и лишних закрывающих тегов.
+  - [x] Неблокирующие предупреждающие маркеры (`Warning`) в редакторе Monaco с номерами строк и столбцов.
+- [x] **Библиотека веб-шаблонов (Web Blueprints Library)**:
+  - [x] Кнопка быстрого вызова «Шаблоны» в панели Chrome Browser Bar.
+  - [x] Каталог готовых шаблонов: Tailwind Landing Page, Auth Screen, Admin Dashboard Layout, PHP REST API Endpoint, Semantic Article.
+  - [x] 1-Click вставка в активный редактор или создание отдельного файла проекта.
+- [x] **Модульная архитектура и тестирование**:
+  - [x] Декомпозиция `main.js` на модульные файлы в `src/` (`dictionaries/`, `features/`, `index.js`), сборка бандла через `build.js` (esbuild).
+  - [x] 100% прохождение сьюта unit-тестов `node --test test/*.test.js` (8/8 тестов успешно).
+  - [x] Сборка релизного пакета `web-devkit-1.5.0.cspkg` (83.4 KB, SHA-256 проверен) и обновление каталога `registry.json`.
+
+</details>
 
 <details>
 <summary><b>🏗️ Детали: Дорожная карта улучшений ядра (Core Evolution Roadmap v2.3.0 — v2.3.9, 100% ВЫПОЛНЕНО И ВЫПУЩЕНО В РЕЛИЗ)</b></summary>
@@ -840,5 +850,7 @@ graph TD
 - [ ] **Глобальный реестр горячих клавиш плагинов**: `window.ConfigStudio.registerShortcut(key, handler)` для вызова плагинных действий с клавиатуры (отложено до расширения каталога плагинов; текущее управление полностью закрывается верхним тулбаром и клавишей `F5`).
 - [ ] **Массовая раскатка конфигов (Safe Rollout Engine)**: Двухэтапная раскатка Canary-first с Diff & Approve и автоматическим rollback (отложено до масштабирования флота).
 - [ ] **Fleet CLI (Массовое исполнение сервисных команд)**: Параллельный запуск сервисных команд на группе узлов (отложено в бэклог).
+- [ ] **config-studio-mcp**: Официальный MCP-сервер и Goja Script Book для внешних ИИ-ассистентов (отложено по итогам планирования до расширения базовой экосистемы плагинов).
+- [ ] **config-studio-makefile**: Раннер целей `Makefile` / `F5` и парсер компиляции (отложено в бэклог).
 - [ ] **Diff Engine (`POST /api/fs/diff`)**: Визуальное сравнение файлов перед раскаткой (отложено вместе с Safe Rollout).
 

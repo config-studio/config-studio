@@ -118,6 +118,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   const [, setRegistryTick] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedRootId, setSelectedRootId] = useState<string>(activeRootId || workspaces[0]?.id || 'default');
+  const [selectedFiles, setSelectedFiles] = useState<Array<{ path: string; name: string; isDir: boolean; root?: string }>>([]);
   const [uploadTargetRoot, setUploadTargetRoot] = useState<string>('');
   const [uploadTargetDir, setUploadTargetDir] = useState<string>('');
   const [dragOverRootId, setDragOverRootId] = useState<string | null>(null);
@@ -143,6 +144,16 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
       setSelectedRootId(activeRootId);
     }
   }, [activeRootId]);
+
+  useEffect(() => {
+    const activeDir = itemsByRoot[selectedRootId]?.currentDir ?? currentDir ?? '';
+    (window as any).__CS_EXPLORER_SELECTION__ = {
+      selectedFiles,
+      selectedRootId,
+      currentDir: activeDir,
+      selectedFilePath,
+    };
+  }, [selectedFiles, selectedRootId, itemsByRoot, currentDir, selectedFilePath]);
 
   const triggerUpload = (rootId: string, dirPath?: string) => {
     setUploadTargetRoot(rootId);
@@ -360,16 +371,33 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
         ) : (
           wsItems.map((item) => {
             const itemKey = item.fullRelPath || (item.root ? `${item.root}:${item.path}` : item.path);
-            const isSelected = selectedFilePath === itemKey || selectedFilePath === item.path;
+            const isInMultiSelect = selectedFiles.some(
+              (f) => f.path === item.path && (f.root || 'default') === ws.id
+            );
+            const isSelected = selectedFilePath === itemKey || selectedFilePath === item.path || isInMultiSelect;
 
             return (
               <div
                 key={itemKey}
-                onClick={() => {
+                onClick={(e) => {
                   setSelectedRootId(ws.id);
+                  if ((e.ctrlKey || e.metaKey) && !item.isDir) {
+                    e.stopPropagation();
+                    setSelectedFiles((prev) => {
+                      const exists = prev.some((f) => f.path === item.path && (f.root || 'default') === ws.id);
+                      if (exists) {
+                        return prev.filter((f) => !(f.path === item.path && (f.root || 'default') === ws.id));
+                      }
+                      return [...prev, { path: item.path, name: item.name, isDir: item.isDir, root: ws.id }];
+                    });
+                    return;
+                  }
+
                   if (item.isDir) {
+                    setSelectedFiles([]);
                     onNavigateDir(item.path, ws.id);
                   } else {
+                    setSelectedFiles([{ path: item.path, name: item.name, isDir: item.isDir, root: ws.id }]);
                     onSelectFile(item.path, ws.id);
                     onCloseMobileDrawer?.();
                   }
@@ -386,6 +414,14 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  setSelectedRootId(ws.id);
+                  const currentEntry = { path: item.path, name: item.name, isDir: item.isDir, root: ws.id };
+                  const activeSelection = isInMultiSelect && selectedFiles.length > 0
+                    ? selectedFiles
+                    : [currentEntry];
+                  if (!isInMultiSelect) {
+                    setSelectedFiles(activeSelection);
+                  }
                   setContextMenuState({
                     x: e.clientX,
                     y: e.clientY,
@@ -396,6 +432,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                       extension: item.extension || '',
                       currentDir: wsDir,
                       root: ws.id,
+                      selectedPaths: activeSelection.map((f) => f.path),
+                      selectedItems: activeSelection,
                     } as any,
                   });
                 }}
@@ -438,7 +476,11 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   };
 
   const explorerAside = (
-    <aside className="w-72 sm:w-64 bg-base-surface border-r border-base-border flex flex-col h-full select-none shrink-0">
+    <aside
+      data-cs-explorer="true"
+      tabIndex={0}
+      className="w-72 sm:w-64 bg-base-surface border-r border-base-border flex flex-col h-full select-none shrink-0 outline-none"
+    >
       {/* Top Sidebar Tab Switcher: Workspaces vs SFTP (PillTabs) */}
       <div className="h-11 min-h-11 max-h-11 bg-base-surface border-b border-base-border flex items-center px-2 shrink-0">
         <PillTabs
@@ -495,16 +537,20 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
         className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar"
         onContextMenu={(e) => {
           e.preventDefault();
+          const activeDir = itemsByRoot[selectedRootId]?.currentDir ?? currentDir;
           setContextMenuState({
             x: e.clientX,
             y: e.clientY,
             target: {
-              path: currentDir,
+              path: activeDir,
               name: '',
               isDir: true,
               extension: '',
-              currentDir,
-            },
+              currentDir: activeDir,
+              root: selectedRootId,
+              selectedPaths: selectedFiles.map((f) => f.path),
+              selectedItems: selectedFiles,
+            } as any,
           });
         }}
       >

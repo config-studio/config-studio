@@ -357,6 +357,11 @@ export interface ContextMenuTarget {
   isDir: boolean;
   extension: string;
   currentDir: string;
+  root?: string;
+  rootId?: string;
+  isRoot?: boolean;
+  selectedPaths?: string[];
+  selectedItems?: Array<{ path: string; name: string; isDir: boolean; root?: string }>;
 }
 
 export interface ContextMenuItem {

@@ -40,7 +40,7 @@ func main() {
 	flag.Parse()
 
 	if *versionFlag {
-		fmt.Println("Config Studio v2.3.9")
+		fmt.Println("Config Studio v2.3.10")
 		return
 	}
 
@@ -168,7 +168,7 @@ func main() {
 		if useTLS {
 			protocol = "https"
 		}
-		log.Printf(" Config Studio v2.3.9 is running at %s://%s", protocol, addr)
+		log.Printf(" Config Studio v2.3.10 is running at %s://%s", protocol, addr)
 		log.Printf(" Working directory: %s", *workdir)
 		log.Printf(" Data directory:    %s", *dataDir)
 		if useTLS {
