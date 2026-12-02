@@ -36,6 +36,7 @@ interface GeneralTabProps {
   setBottomDockMode: (v: 'auto' | 'always' | 'hidden') => void;
   onUploadIcon: (file: File) => Promise<void>;
   availableLanguages: LanguageMeta[];
+  coreVersion?: string;
   t: any;
 }
 
@@ -55,6 +56,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   setBottomDockMode,
   onUploadIcon,
   availableLanguages,
+  coreVersion,
   t,
 }) => {
   const [iconPreview, setIconPreview] = useState<string | null>(null);
@@ -378,7 +380,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           <div className="flex items-center space-x-2">
             <span className="text-xs text-gray-400">{t.coreVersionLabel || 'Текущая версия'}:</span>
             <Badge color="gray" size="sm" className="font-mono">
-              v{updateInfo?.currentVersion || '2.3.0'}
+              v{updateInfo?.currentVersion || coreVersion || __APP_VERSION__}
             </Badge>
           </div>
         </div>

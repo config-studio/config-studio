@@ -155,7 +155,10 @@ func (s *Server) setupRoutes() {
 	// Health check
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"status":  "ok",
+			"version": CoreVersion,
+		})
 	})
 
 	// Wrap API with Auth check

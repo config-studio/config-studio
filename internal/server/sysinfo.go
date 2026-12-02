@@ -10,7 +10,8 @@ import (
 	"config-studio/internal/sysinfo"
 )
 
-const coreSysInfoVersion = "2.3.9"
+// CoreVersion is the single source of truth for the running Config Studio Core binary version.
+var CoreVersion = "2.3.15"
 
 // handleSysInfo returns system metrics for Localhost or an active/requested server node.
 func (s *Server) handleSysInfo(w http.ResponseWriter, r *http.Request) {
@@ -22,7 +23,7 @@ func (s *Server) handleSysInfo(w http.ResponseWriter, r *http.Request) {
 
 	// If no remote target or server requested, return local host metrics
 	if (serverID == "" && targetURL == "") || serverID == "local" || serverID == "localhost" {
-		metrics := sysinfo.Collect(coreSysInfoVersion)
+		metrics := sysinfo.Collect(CoreVersion)
 		jsonResponse(w, http.StatusOK, metrics)
 		return
 	}
@@ -35,7 +36,7 @@ func (s *Server) handleSysInfo(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleServerSysInfo(w http.ResponseWriter, r *http.Request) {
 	serverID := r.PathValue("id")
 	if serverID == "" || serverID == "local" || serverID == "localhost" {
-		metrics := sysinfo.Collect(coreSysInfoVersion)
+		metrics := sysinfo.Collect(CoreVersion)
 		jsonResponse(w, http.StatusOK, metrics)
 		return
 	}

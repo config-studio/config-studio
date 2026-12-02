@@ -114,21 +114,21 @@ func (s *Server) handleCheckSystemUpdate(w http.ResponseWriter, r *http.Request)
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, apiURL, nil)
 	if err != nil {
 		jsonResponse(w, http.StatusOK, SystemUpdateCheckResponse{
-			CurrentVersion: coreSysInfoVersion,
-			LatestVersion:  coreSysInfoVersion,
+			CurrentVersion: CoreVersion,
+			LatestVersion:  CoreVersion,
 			HasUpdate:      false,
 		})
 		return
 	}
-	req.Header.Set("User-Agent", "ConfigStudio-Core/"+coreSysInfoVersion)
+	req.Header.Set("User-Agent", "ConfigStudio-Core/"+CoreVersion)
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 
 	resp, err := client.Do(req)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		// Graceful degradation when offline or rate-limited
 		jsonResponse(w, http.StatusOK, SystemUpdateCheckResponse{
-			CurrentVersion: coreSysInfoVersion,
-			LatestVersion:  coreSysInfoVersion,
+			CurrentVersion: CoreVersion,
+			LatestVersion:  CoreVersion,
 			HasUpdate:      false,
 		})
 		return
@@ -138,15 +138,15 @@ func (s *Server) handleCheckSystemUpdate(w http.ResponseWriter, r *http.Request)
 	var release githubReleaseResponse
 	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
 		jsonResponse(w, http.StatusOK, SystemUpdateCheckResponse{
-			CurrentVersion: coreSysInfoVersion,
-			LatestVersion:  coreSysInfoVersion,
+			CurrentVersion: CoreVersion,
+			LatestVersion:  CoreVersion,
 			HasUpdate:      false,
 		})
 		return
 	}
 
 	latestVersion := strings.TrimPrefix(release.TagName, "v")
-	hasUpdate := CompareSemver(latestVersion, coreSysInfoVersion) > 0
+	hasUpdate := CompareSemver(latestVersion, CoreVersion) > 0
 
 	// Find the best matching binary asset for current OS/architecture
 	var matchedURL string
@@ -167,7 +167,7 @@ func (s *Server) handleCheckSystemUpdate(w http.ResponseWriter, r *http.Request)
 	}
 
 	jsonResponse(w, http.StatusOK, SystemUpdateCheckResponse{
-		CurrentVersion: coreSysInfoVersion,
+		CurrentVersion: CoreVersion,
 		LatestVersion:  latestVersion,
 		HasUpdate:      hasUpdate,
 		ReleaseNotes:   release.Body,

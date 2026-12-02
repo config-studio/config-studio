@@ -74,12 +74,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [availableLanguages, setAvailableLanguages] = useState<LanguageMeta[]>(getAvailableLanguages());
+  const [coreVersion, setCoreVersion] = useState<string>(__APP_VERSION__);
 
   useEffect(() => {
     return subscribeLanguages(() => {
       setAvailableLanguages(getAvailableLanguages());
     });
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetch('/api/health', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.version) {
+          setCoreVersion(String(data.version).replace(/^v/, ''));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -226,7 +243,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         title={t.settings}
         badge={
           <Badge variant="accent" size="sm">
-            v2.3.0
+            v{coreVersion}
           </Badge>
         }
       />
@@ -267,6 +284,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               setBottomDockMode={setBottomDockMode}
               onUploadIcon={onUploadIcon}
               availableLanguages={availableLanguages}
+              coreVersion={coreVersion}
               t={t}
             />
           )}

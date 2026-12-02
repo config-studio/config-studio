@@ -47,8 +47,8 @@ func TestHandleCheckSystemUpdateFallback(t *testing.T) {
 		t.Fatalf("failed to decode response: %v", err)
 	}
 
-	if res.CurrentVersion != coreSysInfoVersion {
-		t.Errorf("expected currentVersion %q, got %q", coreSysInfoVersion, res.CurrentVersion)
+	if res.CurrentVersion != CoreVersion {
+		t.Errorf("expected currentVersion %q, got %q", CoreVersion, res.CurrentVersion)
 	}
 	if res.HasUpdate {
 		t.Errorf("expected hasUpdate to be false on fallback")
