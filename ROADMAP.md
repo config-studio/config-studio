@@ -25,14 +25,14 @@
 
 | Плагин / Репозиторий | Категория | Текущая версия | Реализовано в ядре и плагине | 🔨 В работе / Следующий этап |
 |---|---|:---:|---|---|
-| **`config-studio-servers`** | Инфраструктура & Флот | `v1.6.7` | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент, Batch Provisioning Engine, `@config-studio/ui` (`Table`/`List`/`ScrollArea`/`Modal`/`Dropdown`/`Toggle`/`Checkbox`/`Button`/`CopyButton`/`Input`/`Textarea`/`ProgressBar`/`Collapsible`/`Callout`/`confirm`/`prompt`) | ▫️ Safe Rollout Engine (Diff & Approve, Canary-first)<br/>▫️ Fleet CLI (параллельный запуск сервисных команд) |
-| **`config-studio-web-devkit`** | Веб-разработка | `v1.5.2` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar, dev-сервер :8085, Split Layout, `@config-studio/ui` ScrollArea/Modal, словари HTML5/PHP (110+ тегов, суперглобалы), Auto-Closing Tags, DOM Linter, Web Blueprints | ▫️ Интеграция с DevTools Console, Emmet abbreviations |
-| **`config-studio-traefik`** | Reverse Proxy | `v1.1.5` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor, `@config-studio/ui` (`Table`/`List`/`Modal`/`Checkbox`/`Dropdown`/`Toggle`/`FilterBar`/`StatCard`/`CodeBlock`/`PillTabs`/`StatusBadge`/`Callout`/`EmptyState`/`Button`/`Input`/`Textarea`) | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
-| **`config-studio-glance`** | Дашборды | `v1.0.4` | Split Preview, каталог Community Widgets с Diff и `${ENV_VAR}`, `$include` навигация и линтер, закладки `Alt+B`, Traefik `batchRead`/SFTP синк, Updater Baremetal/Docker, `@config-studio/ui` (`List`/`ScrollArea`/`Modal`/`Button`/`CopyButton`/`Input`/`PillTabs`/`StatusBadge`/`CodeBlock`/`prompt`) | ▫️ Поллинг обновлений виджетов по расписанию |
-| **`config-studio-docker`** | Контейнеры | `v1.0.3` | Неблокирующая проверка `docker compose config` со строками (Warning), Local/SSH/Agent + probe Docker, Split-панель контейнеров и логов, минимальный конструктор, `@config-studio/ui` (`List`/`ScrollArea`/`Dropdown`/`Button`/`Input`/`StatusBadge`/`CodeBlock`) | ▫️ Редактор `.env` секретов стека |
-| **`config-studio-systemd`** | Демоны Linux | `v1.0.4` | Матрица служб на `@config-studio/ui` (`Table`, `Modal` `xxl`, `Toggle`, `Dropdown`, `ScrollArea`, `FilterBar`, `Callout`, `Button`, `Input`), Local/SSH/Agent, `systemd-analyze verify`, базовый конструктор `.service`/`.timer`, `journalctl` в док | ▫️ Пресеты Security Hardening в конструкторе |
-| **`config-studio-crontab`** | Планировщик | `v1.0.3` | Простой конструктор интервалов без цифр, русский Humanizer, расчёт 5 запусков, `@reboot`/`crontab -l` (Local/SSH/Agent), Linter, тестовый запуск, `@config-studio/ui` (`List`/`ScrollArea`/`Dropdown`/`Button`/`Input`/`CodeBlock`/`confirm`) | ▫️ Импорт системных systemd-timers в общую ленту |
-| **`config-studio-explorer-plus`** | Проводник | `v1.0.1` | Мультивыбор файлов через `Ctrl+Click` в ядре `FileExplorer`, буфер обмена `Ctrl+C`/`X`/`V` по фокусу, вставка с постфиксом `_copy`, групповое удаление через `ui.confirm` | ▫️ Операции над директориями |
+| **`config-studio-servers`** | Инфраструктура & Флот | `v1.6.9` | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент (`v2.3.18`), Batch Provisioning Engine, `@config-studio/plugin-sdk`, `@config-studio/ui` (`Table`/`List`/`ScrollArea`/`Modal`/`Dropdown`/`Toggle`/`Checkbox`/`Button`/`CopyButton`/`Input`/`Textarea`/`PillTabs`/`ProgressBar`/`Collapsible`/`Callout`/`confirm`/`prompt`), `minAppVersion: 2.3.18` | ▫️ Safe Rollout Engine (Diff & Approve, Canary-first)<br/>▫️ Fleet CLI (параллельный запуск сервисных команд) |
+| **`config-studio-web-devkit`** | Веб-разработка | `v1.5.3` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar на `@config-studio/ui` `Button`, dev-сервер :8085, Split Layout, `ScrollArea`/`Modal`, словари HTML5/PHP (110+ тегов, суперглобалы), Auto-Closing Tags, DOM Linter, Web Blueprints, `@config-studio/plugin-sdk`, `minAppVersion: 2.3.18` | ▫️ Интеграция с DevTools Console, Emmet abbreviations |
+| **`config-studio-traefik`** | Reverse Proxy | `v1.1.6` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor, `@config-studio/plugin-sdk`, `@config-studio/ui` (`Table`/`List`/`Modal`/`Checkbox`/`Dropdown`/`Toggle`/`FilterBar`/`StatCard`/`CodeBlock`/`PillTabs`/`StatusBadge`/`Callout`/`EmptyState`/`Button`/`Input`/`Textarea`), `minAppVersion: 2.3.18` | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
+| **`config-studio-glance`** | Дашборды | `v1.0.5` | Split Preview, каталог Community Widgets с Diff и `${ENV_VAR}`, `$include` навигация и линтер, закладки `Alt+B`, Traefik `batchRead`/SFTP синк, Updater Baremetal/Docker (`window.ConfigStudio.targets`), `@config-studio/plugin-sdk`, `@config-studio/ui` (`List`/`ScrollArea`/`Modal`/`Button`/`CopyButton`/`Input`/`PillTabs`/`StatusBadge`/`CodeBlock`/`prompt`), `minAppVersion: 2.3.18` | ▫️ Поллинг обновлений виджетов по расписанию |
+| **`config-studio-docker`** | Контейнеры | `v1.0.4` | Неблокирующая проверка `docker compose config` со строками (Warning), `window.ConfigStudio.targets` (Local/SSH/Agent + probe Docker), Split-панель контейнеров и логов, минимальный конструктор, `@config-studio/plugin-sdk`, `@config-studio/ui` (`List`/`ScrollArea`/`Dropdown`/`Button`/`Input`/`StatusBadge`/`CodeBlock`), `minAppVersion: 2.3.18` | ▫️ Редактор `.env` секретов стека |
+| **`config-studio-systemd`** | Демоны Linux | `v1.0.5` | Матрица служб на `@config-studio/ui` (`Table`, `Modal` `xxl`, `Toggle`, `Dropdown`, `ScrollArea`, `FilterBar`, `Callout`, `Button`, `Input`), `window.ConfigStudio.targets` (Local/SSH/Agent), `systemd-analyze verify`, конструктор `.service`/`.timer`, `journalctl` в док, `@config-studio/plugin-sdk`, `minAppVersion: 2.3.18` | ▫️ Пресеты Security Hardening в конструкторе |
+| **`config-studio-crontab`** | Планировщик | `v1.0.4` | Конструктор интервалов без цифр, русский Humanizer, расчёт 5 запусков, `window.ConfigStudio.targets` (`@reboot`/`crontab -l` Local/SSH/Agent), Linter, тестовый запуск, `@config-studio/plugin-sdk`, `@config-studio/ui` (`List`/`ScrollArea`/`Dropdown`/`Button`/`Input`/`CodeBlock`/`confirm`), `minAppVersion: 2.3.18` | ▫️ Импорт системных systemd-timers в общую ленту |
+| **`config-studio-explorer-plus`** | Проводник | `v1.0.2` | Мультивыбор файлов через `Ctrl+Click` в ядре `FileExplorer`, буфер обмена `Ctrl+C`/`X`/`V` по фокусу, вставка с постфиксом `_copy`, групповое удаление через `ui.confirm`, `@config-studio/plugin-sdk`, `minAppVersion: 2.3.18` | ▫️ Операции над директориями |
 | **`config-studio-plugins`** | Каталог & Реестр | `v1.0.0` | Центральный реестр `registry.json`, витрина `ui.html`, 1-Click синхронизация локальных и удаленных источников GitHub | ▫️ Проверка целостности и подписей сторонних community-источников |
 | **Языковые пакеты (`ru`, `en`, `de`)** | Локализация | `v1.1.0` | Внешние словари `local.json`, 100% покрытие интерфейса Core v2.3.6+ без перекомпиляции JS | ▫️ Синхронное обновление словарей при расширении API новых плагинов |
 
@@ -66,10 +66,10 @@
 
 ---
 
-### 1. `config-studio-servers` («Серверы и Флот» — v1.5.2)
+### 1. `config-studio-servers` («Серверы и Флот» — v1.6.9)
 *Единый центр управления физическими серверами, VPS и кластерами с возможностью массового развертывания агентов.*
 
-- **Текущее состояние:** Выпущены версии v1.0.0 — v1.5.2 (YAML инвентарь `servers.yaml`, Universal Fleet Switcher с кнопками `[ ⚡ Агент ]`, `[ 📁 SFTP ]`, `[ >_ Шелл ]`, 1-Click SSH Auto-Onboarding для одиночного узла, Embedded Agent Distribution с доставкой бинарников из `.cspkg`, интеграция с Core Vault, кастомные Dropdown, Массовая установка агентов с SSE-дашбордом).
+- **Текущее состояние:** Выпущены версии v1.0.0 — v1.6.9 (YAML инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент v2.3.18 с доставкой через `.cspkg`, модальные формы, `PillTabs`, `ScrollArea` и контролы полностью на `@config-studio/ui`, типизация через `@config-studio/plugin-sdk`, Batch Provisioning Engine и Batch Link Import).
 - **Файловые ассоциации (`fileMatches`):** `["servers.yaml", "servers.yml", "fleet.yaml"]`.
 - **Требуемые разрешения ядра (`permissions`):** `ssh.exec`, `secrets.read`, `fs.batchRead`, `ui.toolbar`, `ui.bottomDock`, `ui.modal`.
 
@@ -354,10 +354,10 @@
 
 ---
 
-### 13. `config-studio-web-devkit` (Web DevKit & Live Environment — v1.5.0 выпущен)
+### 13. `config-studio-web-devkit` (Web DevKit & Live Environment — v1.5.3 выпущен)
 *Полноценная среда веб-верстки и PHP-разработки: словари тегов, автозакрытие парных тегов, DOM-валидация и веб-шаблоны.*
 
-- **Текущее состояние:** Выпущены версии v1.0.0 — v1.5.0 (Live Preview в iframe со Split API v2.3.4, посимвольный рендеринг в реальном времени Real-Time Live Preview без сохранения в v1.4.0, Zero-Jitter скролл, динамический заголовок `<title>` и фавиконка, имитация панели Chrome Browser, выбор устройств Desktop / Tablet / Mobile, запуск встроенного сервера :8085, AST Outline HTML/PHP, словари HTML5 с 110+ тегами и атрибутами, словари PHP с суперглобалами и 100+ функциями, Auto-Closing Tags, клиентский DOM Structure Linter с Warning-маркерами, библиотека веб-шаблонов Blueprints, Zero-Binary сборщик `pack.js`, внешняя локализация `local.json`).
+- **Текущее состояние:** Выпущены версии v1.0.0 — v1.5.3 (Live Preview в iframe со Split API v2.3.4, посимвольный рендеринг в реальном времени Real-Time Live Preview без сохранения в v1.4.0, Zero-Jitter скролл, динамический заголовок `<title>` и фавиконка, имитация панели Chrome Browser и Blueprints на `@config-studio/ui` Button/ScrollArea/Modal, выбор устройств Desktop / Tablet / Mobile, запуск встроенного сервера :8085, AST Outline HTML/PHP, словари HTML5 с 110+ тегами и атрибутами, словари PHP с суперглобалами и 100+ функциями, Auto-Closing Tags, клиентский DOM Structure Linter с Warning-маркерами, библиотека веб-шаблонов Blueprints, Zero-Binary сборщик `pack.js`, внешняя локализация `local.json`, SDK `@config-studio/plugin-sdk`).
 - **Файловые ассоциации (`fileMatches`):** `[".html", ".htm", ".xhtml", ".php", ".phtml", ".svg", ".vue", ".css", ".js"]`.
 - **Требуемые разрешения ядра (`permissions`):** `ui.splitWebview`, `ui.panels`, `ui.toolbar`, `ui.contextMenu`, `terminal.exec`, `network.bind`.
 
@@ -380,6 +380,9 @@
   - [x] Разбит `vanillaControls.tsx` (2046 строк) на модули (`utils.tsx`, `forms.tsx`, `dialogs.tsx`, `data.tsx`, `feedback.tsx`, `index.ts`) с единым `createMountRoot` и сохранением всех ре-экспортов.
 - [x] **Unit-тестирование и CI (`Vitest` + `jsdom`)**:
   - [x] Подключены `vitest` + `jsdom` в `web/`, добавлены тесты для `@config-studio/ui` контролов, `window.ConfigStudio.targets` и `pathSecurity` (14 тестов), включены `typecheck`, `vitest`, `test:security` и `go test ./...` в `.github/workflows/build.yml`.
+- [x] **Единый `@config-studio/plugin-sdk` (`config-studio-plugin-docs` `v2.3.19`) и миграция экосистемы**:
+  - [x] Опубликован NPM/Git пакет `@config-studio/plugin-sdk` с общими типами и runtime-утилитами (`getCS`, `requireCS`, `escapeHtml`, `shellQuote`, Base64 UTF-8).
+  - [x] Шаблон и все 8 официальных плагинов (`crontab` v1.0.4, `docker` v1.0.4, `systemd` v1.0.5, `explorer-plus` v1.0.2, `glance` v1.0.5, `web-devkit` v1.5.3, `traefik` v1.1.6, `servers` v1.6.9) переведены на `@config-studio/plugin-sdk`, `minAppVersion: 2.3.18`, нативный `targets` и `@config-studio/ui`, синхронизирован `config-studio-plugins/registry.json`.
 
 </details>
 
