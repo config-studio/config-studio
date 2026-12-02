@@ -108,7 +108,7 @@ export function useWorkspaceTree({
         await openFile(path, root);
       }
     } catch (err: any) {
-      alert(`Error creating item: ${err.message}`);
+      showGlobalToast(`Ошибка создания: ${err.message}`, 'error');
     }
   };
 
@@ -130,7 +130,7 @@ export function useWorkspaceTree({
       const dirToRefresh = itemsByRoot[root]?.currentDir || '';
       await loadDir(dirToRefresh, root);
     } catch (err: any) {
-      alert(`Error deleting item: ${err.message}`);
+      showGlobalToast(`Ошибка удаления: ${err.message}`, 'error');
     }
   };
 
@@ -158,7 +158,7 @@ export function useWorkspaceTree({
       const dirToRefresh = itemsByRoot[root]?.currentDir || '';
       await loadDir(dirToRefresh, root);
     } catch (err: any) {
-      alert(`Error renaming item: ${err.message}`);
+      showGlobalToast(`Ошибка переименования: ${err.message}`, 'error');
     }
   };
 
@@ -170,7 +170,7 @@ export function useWorkspaceTree({
       await loadDir(dirToRefresh, root);
       await openFile(savedPath, root);
     } catch (err: any) {
-      alert(`Error uploading file: ${err.message}`);
+      showGlobalToast(`Ошибка загрузки: ${err.message}`, 'error');
     }
   };
 
@@ -187,7 +187,7 @@ export function useWorkspaceTree({
       });
       await loadWorkspaces();
     } catch (err: any) {
-      alert(`Ошибка удаления рабочей области: ${err.message}`);
+      showGlobalToast(`Ошибка удаления рабочей области: ${err.message}`, 'error');
     }
   };
 

@@ -1,5 +1,6 @@
 import { ContextMenuItem, ContextMenuTarget, WorkspaceRoot } from '../../types';
 import { contextMenuRegistry } from '../../services/contextMenuRegistry';
+import { copyToClipboard, openConfirmDialog, openPromptDialog } from '../ui';
 
 export interface FileContextMenuOptions {
   workspaces: WorkspaceRoot[];
@@ -102,9 +103,15 @@ export function buildFileContextMenuItems(
         icon: 'Trash2',
         group: 'danger',
         order: 50,
-        onClick: () => {
+        onClick: async () => {
           const msg = (t.removeWorkspaceConfirm || 'Удалить "{name}" из рабочей области?').replace('{name}', root.name);
-          if (confirm(msg)) {
+          if (await openConfirmDialog({
+            title: t.removeWorkspace || 'Удалить из рабочей области',
+            message: msg,
+            confirmText: t.ctxDelete || 'Удалить',
+            cancelText: t.cancel || 'Отмена',
+            variant: 'danger',
+          })) {
             onDeleteWorkspace(rootId);
           }
         },
@@ -148,16 +155,7 @@ export function buildFileContextMenuItems(
       order: 10,
       shortcut: 'Ctrl+C',
       onClick: async () => {
-        try {
-          await navigator.clipboard.writeText(target.path);
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = target.path;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-        }
+        await copyToClipboard(target.path);
       },
     });
 
@@ -187,8 +185,13 @@ export function buildFileContextMenuItems(
         icon: 'FilePlus',
         group: 'edit',
         order: 10,
-        onClick: () => {
-          const name = prompt(t.enterFileName || 'Имя нового файла:');
+        onClick: async () => {
+          const name = await openPromptDialog({
+            title: t.ctxNewFileHere || 'Новый файл',
+            label: t.enterFileName || 'Имя нового файла:',
+            confirmText: t.create || 'Создать',
+            cancelText: t.cancel || 'Отмена',
+          });
           if (name && name.trim()) {
             const full = `${target.path}/${name.trim()}`;
             onCreateItem(full, false, itemRoot);
@@ -201,8 +204,13 @@ export function buildFileContextMenuItems(
         icon: 'FolderPlus',
         group: 'edit',
         order: 20,
-        onClick: () => {
-          const name = prompt(t.enterFolderName || 'Имя новой папки:');
+        onClick: async () => {
+          const name = await openPromptDialog({
+            title: t.ctxNewFolderHere || 'Новая папка',
+            label: t.enterFolderName || 'Имя новой папки:',
+            confirmText: t.create || 'Создать',
+            cancelText: t.cancel || 'Отмена',
+          });
           if (name && name.trim()) {
             const full = `${target.path}/${name.trim()}`;
             onCreateItem(full, true, itemRoot);
@@ -231,8 +239,14 @@ export function buildFileContextMenuItems(
       group: 'edit',
       order: 30,
       shortcut: 'F2',
-      onClick: () => {
-        const newName = prompt(t.enterNewName || 'Новое имя:', target.name);
+      onClick: async () => {
+        const newName = await openPromptDialog({
+          title: t.ctxRename || 'Переименовать',
+          label: t.enterNewName || 'Новое имя:',
+          defaultValue: target.name,
+          confirmText: t.save || 'Переименовать',
+          cancelText: t.cancel || 'Отмена',
+        });
         if (!newName || !newName.trim() || newName.trim() === target.name) return;
         const dir = target.path.includes('/')
           ? target.path.substring(0, target.path.lastIndexOf('/'))
@@ -249,9 +263,15 @@ export function buildFileContextMenuItems(
       group: 'danger',
       order: 40,
       shortcut: 'Del',
-      onClick: () => {
+      onClick: async () => {
         const msg = (t.deleteConfirm || 'Удалить "{name}"?').replace('{name}', target.name);
-        if (confirm(msg)) {
+        if (await openConfirmDialog({
+          title: t.ctxDelete || 'Удалить',
+          message: msg,
+          confirmText: t.ctxDelete || 'Удалить',
+          cancelText: t.cancel || 'Отмена',
+          variant: 'danger',
+        })) {
           onDeleteItem(target.path, itemRoot);
         }
       },

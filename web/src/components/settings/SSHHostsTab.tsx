@@ -10,7 +10,7 @@ import {
 import { SSHHost, SecretMeta } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
 import { api } from '../../services/api';
-import { ConfirmModal, EmptyState, Dropdown, DropdownOption, Button, Input, Textarea, Card, List } from '../ui';
+import { ConfirmModal, EmptyState, Dropdown, DropdownOption, Button, Input, Textarea, Card, List, showGlobalToast } from '../ui';
 import { HostCard } from './hosts/HostCard';
 import { OpenSSHModal } from './hosts/OpenSSHModal';
 import { VaultBackupModal } from './hosts/VaultBackupModal';
@@ -202,7 +202,7 @@ export const SSHHostsTab: React.FC<SSHHostsTabProps> = ({
 
   const handleExportPortableBackup = async () => {
     if (!exportPassphrase.trim()) {
-      alert('Пожалуйста, введите пароль для шифрования архива');
+      showGlobalToast('Пожалуйста, введите пароль для шифрования архива', 'warning');
       return;
     }
     setIsMigrating(true);
@@ -226,11 +226,11 @@ export const SSHHostsTab: React.FC<SSHHostsTabProps> = ({
 
   const handleImportPortableBackup = async () => {
     if (!selectedBackupFile) {
-      alert('Пожалуйста, выберите файл бэкапа (.csenc)');
+      showGlobalToast('Пожалуйста, выберите файл бэкапа (.csenc)', 'warning');
       return;
     }
     if (!importPassphrase.trim()) {
-      alert('Пожалуйста, введите пароль архива');
+      showGlobalToast('Пожалуйста, введите пароль архива', 'warning');
       return;
     }
     setIsMigrating(true);

@@ -2,7 +2,7 @@ import { useState, useRef, useMemo, useEffect } from 'react';
 import { OpenFile, OpenFileOptions, FileRevision, SSHHost, WorkspaceRoot } from '../types';
 import { api } from '../services/api';
 import { revisionHistoryService } from '../services/revisionHistory';
-import { showGlobalToast } from '../components/ui';
+import { showGlobalToast, openConfirmDialog } from '../components/ui';
 
 export const getTabKey = (tab: { root?: string; path: string; fullRelPath?: string }) =>
   tab.fullRelPath || (tab.root ? `${tab.root}:${tab.path}` : tab.path);
@@ -132,7 +132,7 @@ export function useTabsManager({
         }, 120);
       }
     } catch (err: any) {
-      alert(`Error reading file: ${err.message}`);
+      showGlobalToast(`Ошибка чтения файла: ${err.message}`, 'error');
     }
   };
 
@@ -207,7 +207,7 @@ export function useTabsManager({
         'success'
       );
     } catch (err: any) {
-      alert(`Ошибка чтения файла по SFTP: ${err.message}`);
+      showGlobalToast(`Ошибка чтения файла по SFTP: ${err.message}`, 'error');
     }
   };
 
@@ -253,7 +253,7 @@ export function useTabsManager({
     setActiveTabKey(tabKey);
   };
 
-  const handleCloseTab = (tabKey: string) => {
+  const handleCloseTab = async (tabKey: string) => {
     const idx = tabs.findIndex(
       (t) => (t.id && t.id === tabKey) || getTabKey(t) === tabKey || (t.fullRelPath && t.fullRelPath === tabKey)
     );
@@ -262,7 +262,14 @@ export function useTabsManager({
     const tabToClose = tabs[idx];
     if (tabToClose?.isDirty) {
       const msg = unsavedWarningText.replace('{name}', tabToClose.name);
-      if (!confirm(msg)) {
+      const confirmed = await openConfirmDialog({
+        title: language === 'ru' ? 'Несохранённые изменения' : 'Unsaved changes',
+        message: msg,
+        confirmText: language === 'ru' ? 'Закрыть без сохранения' : 'Discard & close',
+        cancelText: language === 'ru' ? 'Отмена' : 'Cancel',
+        variant: 'warning',
+      });
+      if (!confirmed) {
         return;
       }
     }

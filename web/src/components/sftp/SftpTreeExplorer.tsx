@@ -25,7 +25,7 @@ import { sshHostService } from '../../services/sshHosts';
 import { api } from '../../services/api';
 import { formatBytes } from '../../utils/color';
 import { translations } from '../../utils/i18n';
-import { Dropdown, DropdownOption, ContextMenu, ContextMenuItem } from '@config-studio/ui';
+import { Dropdown, DropdownOption, ContextMenu, ContextMenuItem, showGlobalToast, openConfirmDialog, openPromptDialog, copyToClipboard } from '@config-studio/ui';
 import { joinSafePath, resolveSafeParentDir } from '../../utils/pathSecurity';
 
 interface SftpTreeExplorerProps {
@@ -206,13 +206,18 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
 
   const handleCreateFile = async () => {
     if (!activeHost) return;
-    const name = prompt(t.newFilePrompt || 'Введите имя нового файла:');
+    const name = await openPromptDialog({
+      title: 'Новый файл',
+      label: t.newFilePrompt || 'Введите имя нового файла:',
+      confirmText: 'Создать',
+      cancelText: 'Отмена',
+    });
     if (!name?.trim()) return;
     let fullPath: string;
     try {
       fullPath = joinSafePath(currentPath, name.trim());
     } catch (err: any) {
-      alert(err.message);
+      showGlobalToast(err.message, 'error');
       return;
     }
     try {
@@ -230,19 +235,24 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       onOpenFile(activeHost, fullPath);
       onCloseMobileDrawer?.();
     } catch (err: any) {
-      alert(`Не удалось создать файл: ${err.message}`);
+      showGlobalToast(`Не удалось создать файл: ${err.message}`, 'error');
     }
   };
 
   const handleCreateFolder = async () => {
     if (!activeHost) return;
-    const name = prompt(t.newFolderPrompt || 'Введите имя новой папки:');
+    const name = await openPromptDialog({
+      title: 'Новая папка',
+      label: t.newFolderPrompt || 'Введите имя новой папки:',
+      confirmText: 'Создать',
+      cancelText: 'Отмена',
+    });
     if (!name?.trim()) return;
     let fullPath: string;
     try {
       fullPath = joinSafePath(currentPath, name.trim());
     } catch (err: any) {
-      alert(err.message);
+      showGlobalToast(err.message, 'error');
       return;
     }
     try {
@@ -257,14 +267,21 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       });
       await loadDirectory(currentPath);
     } catch (err: any) {
-      alert(`Не удалось создать папку: ${err.message}`);
+      showGlobalToast(`Не удалось создать папку: ${err.message}`, 'error');
     }
   };
 
   const handleDeleteItem = async (entry: SFTPFileInfo, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!activeHost) return;
-    if (!confirm(`Удалить ${entry.isDir ? 'папку' : 'файл'} "${entry.name}" на сервере ${activeHost.name || activeHost.host}?`)) {
+    const confirmed = await openConfirmDialog({
+      title: 'Удаление',
+      message: `Удалить ${entry.isDir ? 'папку' : 'файл'} "${entry.name}" на сервере ${activeHost.name || activeHost.host}?`,
+      confirmText: 'Удалить',
+      cancelText: 'Отмена',
+      variant: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     try {
@@ -280,21 +297,27 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       });
       await loadDirectory(currentPath);
     } catch (err: any) {
-      alert(`Не удалось удалить: ${err.message}`);
+      showGlobalToast(`Не удалось удалить: ${err.message}`, 'error');
     }
   };
 
   const handleRenameItem = async (entry: SFTPFileInfo, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!activeHost) return;
-    const newName = prompt('Новое имя:', entry.name);
+    const newName = await openPromptDialog({
+      title: 'Переименовать',
+      label: 'Новое имя:',
+      defaultValue: entry.name,
+      confirmText: 'Переименовать',
+      cancelText: 'Отмена',
+    });
     if (!newName?.trim() || newName.trim() === entry.name) return;
     const parentDir = resolveSafeParentDir(entry.path, false);
     let newPath: string;
     try {
       newPath = joinSafePath(parentDir, newName.trim());
     } catch (err: any) {
-      alert(err.message);
+      showGlobalToast(err.message, 'error');
       return;
     }
     try {
@@ -310,7 +333,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       });
       await loadDirectory(currentPath);
     } catch (err: any) {
-      alert(`Не удалось переименовать: ${err.message}`);
+      showGlobalToast(`Не удалось переименовать: ${err.message}`, 'error');
     }
   };
 
@@ -319,7 +342,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     if (!activeHost) return;
     const isBinaryExt = /\.(png|jpe?g|gif|ico|webp|zip|tar|gz|bz2|7z|pdf|exe|bin|iso|woff2?|wasm|so|dll|dylib)$/i.test(entry.name);
     if (isBinaryExt) {
-      alert(`Скачивание бинарного файла "${entry.name}" через текстовый буфер не поддерживается во избежание повреждения.`);
+      showGlobalToast(`Скачивание бинарного файла "${entry.name}" через текстовый буфер не поддерживается во избежание повреждения.`, 'warning');
       return;
     }
     try {
@@ -342,7 +365,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`Ошибка скачивания: ${err.message}`);
+      showGlobalToast(`Ошибка скачивания: ${err.message}`, 'error');
     }
   };
 
@@ -353,7 +376,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     try {
       remoteTarget = joinSafePath(currentPath, file.name);
     } catch (err: any) {
-      alert(err.message);
+      showGlobalToast(err.message, 'error');
       return;
     }
     try {
@@ -372,7 +395,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       if (fileUploadInputRef.current) fileUploadInputRef.current.value = '';
       await loadDirectory(currentPath);
     } catch (err: any) {
-      alert(`Ошибка загрузки: ${err.message}`);
+      showGlobalToast(`Ошибка загрузки: ${err.message}`, 'error');
     } finally {
       setIsLoading(false);
     }
@@ -429,7 +452,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
           icon: <Copy className="w-4 h-4 text-gray-400" />,
           shortcut: 'Ctrl+C',
           onClick: () => {
-            navigator.clipboard.writeText(entry.path);
+            void copyToClipboard(entry.path);
           },
         },
         {
@@ -469,7 +492,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
         icon: <Copy className="w-4 h-4 text-gray-400" />,
         shortcut: 'Ctrl+C',
         onClick: () => {
-          navigator.clipboard.writeText(entry.path);
+          void copyToClipboard(entry.path);
         },
       },
       {

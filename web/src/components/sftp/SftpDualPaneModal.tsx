@@ -15,7 +15,7 @@ import {
   Edit2,
   FileCode,
 } from 'lucide-react';
-import { Modal, ContextMenu, ContextMenuItem, Table, TableColumn } from '../ui';
+import { Modal, ContextMenu, ContextMenuItem, Table, TableColumn, openConfirmDialog, openPromptDialog, copyToClipboard } from '../ui';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
 import { SSHHost, Settings, WorkspaceRoot, SFTPFileInfo } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
@@ -418,7 +418,12 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
     const hostId = pane === 'left' ? leftHostId : rightHostId;
     const currentDir = pane === 'left' ? leftPath : rightPath;
     if (hostId === '__picker__') return;
-    const name = prompt(t.newFolderPrompt || 'Введите имя новой папки:');
+    const name = await openPromptDialog({
+      title: 'Новая папка',
+      label: t.newFolderPrompt || 'Введите имя новой папки:',
+      confirmText: 'Создать',
+      cancelText: 'Отмена',
+    });
     if (!name?.trim()) return;
 
     let target: string;
@@ -465,7 +470,13 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
       return;
     }
 
-    if (!confirm(`Удалить ${item.isDir ? 'папку' : 'файл'} "${item.name}"?`)) return;
+    if (!await openConfirmDialog({
+      title: 'Удаление',
+      message: `Удалить ${item.isDir ? 'папку' : 'файл'} "${item.name}"?`,
+      confirmText: 'Удалить',
+      cancelText: 'Отмена',
+      variant: 'danger',
+    })) return;
 
     try {
       if (hostId === 'local') {
@@ -502,7 +513,13 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
   const handleRename = async (pane: 'left' | 'right', item: FileEntry) => {
     const hostId = pane === 'left' ? leftHostId : rightHostId;
     if (hostId === '__picker__') return;
-    const newName = prompt('Новое имя:', item.name);
+    const newName = await openPromptDialog({
+      title: 'Переименовать',
+      label: 'Новое имя:',
+      defaultValue: item.name,
+      confirmText: 'Переименовать',
+      cancelText: 'Отмена',
+    });
     if (!newName?.trim() || newName.trim() === item.name) return;
 
     const parentDir = resolveSafeParentDir(item.path, hostId === 'local');
@@ -621,7 +638,7 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
       icon: <Copy className="w-4 h-4 text-gray-400" />,
       shortcut: 'Ctrl+C',
       onClick: () => {
-        navigator.clipboard.writeText(item.path);
+        void copyToClipboard(item.path);
         showToast(settings.language === 'en' ? 'Path copied to clipboard' : 'Путь скопирован в буфер');
       },
     });

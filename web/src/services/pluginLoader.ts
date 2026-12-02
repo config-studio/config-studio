@@ -1,5 +1,6 @@
 import { setupGlobalAPI } from './pluginBridge';
 import { api } from './api';
+import { showGlobalToast } from '../components/ui/Toast';
 import {
   PluginItem,
   OpenFile,
@@ -64,7 +65,11 @@ export class PluginLoader {
   public listeners: Set<Listener> = new Set();
   public activeFileGetter: () => OpenFile | null = () => null;
   public activeContentSetter: (content: string) => void = () => {};
-  public notificationHandler: (msg: string, type?: 'info' | 'success' | 'error') => void = (m) => alert(m);
+  public notificationHandler: (msg: string, type?: 'info' | 'success' | 'error' | 'warning', title?: string) => void = (
+    m,
+    type = 'info',
+    title
+  ) => showGlobalToast(m, type, title);
   public confirmHandler: (command: string) => Promise<boolean> = async () => true;
 
   public monacoInstance: any = null;
@@ -137,7 +142,7 @@ export class PluginLoader {
   init(options: {
     getActiveFile: () => OpenFile | null;
     setActiveContent: (content: string) => void;
-    showNotification: (msg: string, type?: 'info' | 'success' | 'error') => void;
+    showNotification: (msg: string, type?: 'info' | 'success' | 'error' | 'warning', title?: string) => void;
     confirmCommand: (command: string) => Promise<boolean>;
     openFile?: (path: string, options?: OpenFileOptions) => Promise<void>;
     createFile?: (path: string, content?: string) => Promise<void>;

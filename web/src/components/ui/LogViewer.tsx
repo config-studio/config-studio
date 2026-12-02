@@ -17,6 +17,7 @@ import { Dropdown, DropdownOption } from './Dropdown';
 import { StatusBadge, StatusBadgeVariant } from './StatusBadge';
 import { StatusDot } from './StatusDot';
 import { EmptyState } from './EmptyState';
+import { copyToClipboard } from './clipboard';
 
 export interface LogEntryItem {
   id: string;
@@ -194,13 +195,15 @@ export const LogViewer: React.FC<LogViewerProps> = ({
   };
 
   // Copy all clean logs
-  const handleCopyAll = () => {
+  const handleCopyAll = async () => {
     const text = filteredEntries
       .map((e) => `[${formatTime(e.timestamp)}] [${(e.level || 'INFO').toUpperCase()}] ${e.source ? `[${e.source}] ` : ''}${e.message}`)
       .join('\n');
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   // Export to .log file

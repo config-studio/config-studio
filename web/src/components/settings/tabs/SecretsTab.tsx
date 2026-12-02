@@ -36,6 +36,8 @@ import {
   PillTabItem,
   DropdownOption,
   Callout,
+  copyToClipboard,
+  showGlobalToast,
 } from '../../ui';
 import { SecretCard } from '../secrets/SecretCard';
 import { SecretEditModal } from '../secrets/SecretEditModal';
@@ -291,7 +293,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
       if (err.message && err.message.includes('privileged')) {
         setIsUnlockModalOpen(true);
       } else {
-        alert(`Ошибка получения секрета: ${err.message}`);
+        showGlobalToast(`Ошибка получения секрета: ${err.message}`, 'error');
       }
     } finally {
       setRevealingId(null);
@@ -304,14 +306,14 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
       if (val === undefined) {
         val = await api.getSecretValue(item.id);
       }
-      await navigator.clipboard.writeText(val);
+      await copyToClipboard(val);
       setCopiedSecretId(item.id);
       setTimeout(() => setCopiedSecretId(null), 2000);
     } catch (err: any) {
       if (err.message && err.message.includes('privileged')) {
         setIsUnlockModalOpen(true);
       } else {
-        alert(`Ошибка копирования: ${err.message}`);
+        showGlobalToast(`Ошибка копирования: ${err.message}`, 'error');
       }
     }
   };
@@ -346,7 +348,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
       if (err.message && err.message.includes('privileged')) {
         setIsUnlockModalOpen(true);
       } else {
-        alert(`Ошибка редактирования секрета: ${err.message}`);
+        showGlobalToast(`Ошибка редактирования секрета: ${err.message}`, 'error');
       }
     }
   };
@@ -363,7 +365,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
       await loadSecrets();
       setSecretToDelete(null);
     } catch (err: any) {
-      alert(`Ошибка удаления секрета: ${err.message}`);
+      showGlobalToast(`Ошибка удаления секрета: ${err.message}`, 'error');
     } finally {
       setIsDeletingSecret(false);
     }

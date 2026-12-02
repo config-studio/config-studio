@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Key, Copy, Check, Download, Shield, Database, CheckCircle2 } from 'lucide-react';
-import { Modal, Button, Badge, Card } from '../../ui';
+import { Key, Download, Shield, Database, CheckCircle2 } from 'lucide-react';
+import { Modal, Button, Badge, Card, CopyButton } from '../../ui';
 import { SSHKeyPair } from '../../../types';
 import { api } from '../../../services/api';
 
@@ -17,30 +17,16 @@ export const SSHKeyGeneratedModal: React.FC<SSHKeyGeneratedModalProps> = ({
   keyPair,
   onSavedToVault,
 }) => {
-  const [copiedPublic, setCopiedPublic] = useState(false);
-  const [copiedPrivate, setCopiedPrivate] = useState(false);
   const [isSavingToVault, setIsSavingToVault] = useState(false);
   const [savedToVault, setSavedToVault] = useState(false);
   const [vaultError, setVaultError] = useState<string | null>(null);
 
   if (!keyPair) return null;
 
-  const handleCopyPublic = () => {
-    navigator.clipboard.writeText(keyPair.publicKey);
-    setCopiedPublic(true);
-    setTimeout(() => setCopiedPublic(false), 2000);
-  };
-
-  const handleCopyPrivate = () => {
-    const priv = keyPair.privateKey || (keyPair as any).privateKeyPEM || '';
-    navigator.clipboard.writeText(priv);
-    setCopiedPrivate(true);
-    setTimeout(() => setCopiedPrivate(false), 2000);
-  };
+  const privateKeyPem = keyPair.privateKey || (keyPair as any).privateKeyPEM || '';
 
   const handleDownloadPrivateKey = () => {
-    const priv = keyPair.privateKey || (keyPair as any).privateKeyPEM || '';
-    const blob = new Blob([priv], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([privateKeyPem], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -109,16 +95,14 @@ export const SSHKeyGeneratedModal: React.FC<SSHKeyGeneratedModalProps> = ({
               value={keyPair.publicKey}
               className="w-full bg-black/5 dark:bg-black/30 border border-base-border rounded-xl p-2.5 text-xs font-mono text-emerald-600 dark:text-emerald-400 select-all resize-none focus:outline-none"
             />
-            <Button
-              type="button"
+            <CopyButton
+              value={keyPair.publicKey}
+              label="Копировать"
+              copiedLabel="Скопировано"
               variant="secondary"
               size="xs"
-              onClick={handleCopyPublic}
               className="absolute top-2 right-2 shadow-sm"
-              icon={copiedPublic ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-            >
-              {copiedPublic ? 'Скопировано' : 'Копировать'}
-            </Button>
+            />
           </div>
         </div>
 
@@ -146,15 +130,13 @@ export const SSHKeyGeneratedModal: React.FC<SSHKeyGeneratedModalProps> = ({
             >
               Скачать id_ed25519
             </Button>
-            <Button
-              type="button"
+            <CopyButton
+              value={privateKeyPem}
+              label="Копировать PEM"
+              copiedLabel="Скопировано"
               variant="ghost"
               size="sm"
-              onClick={handleCopyPrivate}
-              icon={copiedPrivate ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-            >
-              {copiedPrivate ? 'Скопировано' : 'Копировать PEM'}
-            </Button>
+            />
           </div>
         </div>
 

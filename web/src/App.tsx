@@ -510,7 +510,7 @@ export const App: React.FC = () => {
         setPreSaveGuardIssue(err.guard);
         setIsPreSaveGuardOpen(true);
       } else {
-        alert(`Failed to save file: ${err.message}`);
+        showGlobalToast(`Ошибка сохранения: ${err.message}`, 'error');
       }
     } finally {
       setIsSaving(false);

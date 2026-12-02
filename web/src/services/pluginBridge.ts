@@ -11,6 +11,14 @@ import {
   mountModal,
   mountTable,
   mountList,
+  openConfirmDialog,
+  openPromptDialog,
+  mountInput,
+  mountTextarea,
+  mountSearchInput,
+  mountButton,
+  mountCopyButton,
+  mountFormField,
 } from '../components/ui/vanillaControls';
 import {
   PluginItem,
@@ -615,8 +623,10 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
       savePluginSettings: (pluginId: string, settings: Record<string, any>) => api.savePluginSettings(pluginId, settings),
       ui: {
         toast: (message: string, type?: 'info' | 'success' | 'error' | 'warning', title?: string) => {
-          mgr.notificationHandler(message, type as any);
+          mgr.notificationHandler(message, type as any, title);
         },
+        confirm: (config: any) => openConfirmDialog(config),
+        prompt: (config: any) => openPromptDialog(config),
         renderDropdown: (container: HTMLElement, config: any) => {
           return mountDropdown(container, config);
         },
@@ -637,6 +647,24 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
         },
         renderList: (container: HTMLElement, config: any) => {
           return mountList(container, config);
+        },
+        renderInput: (container: HTMLElement, config?: any) => {
+          return mountInput(container, config);
+        },
+        renderTextarea: (container: HTMLElement, config?: any) => {
+          return mountTextarea(container, config);
+        },
+        renderSearchInput: (container: HTMLElement, config?: any) => {
+          return mountSearchInput(container, config);
+        },
+        renderButton: (container: HTMLElement, config?: any) => {
+          return mountButton(container, config);
+        },
+        renderCopyButton: (container: HTMLElement, config: any) => {
+          return mountCopyButton(container, config);
+        },
+        renderFormField: (container: HTMLElement, config?: any) => {
+          return mountFormField(container, config);
         },
       },
       sysinfo: {

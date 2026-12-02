@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { translations, getAvailableLanguages, subscribeLanguages, LanguageMeta } from '../../utils/i18n';
 import { SettingsModalProps, SettingsTab } from './types';
-import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal } from '../ui';
+import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, showGlobalToast } from '../ui';
 import { GeneralTab } from './tabs/GeneralTab';
 import { SecurityTab } from './tabs/SecurityTab';
 import { SecretsTab } from './tabs/SecretsTab';
@@ -193,7 +193,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      alert(`Ошибка сохранения настроек: ${err.message}`);
+      showGlobalToast(`Ошибка сохранения настроек: ${err.message}`, 'error');
     } finally {
       setIsSubmitting(false);
     }

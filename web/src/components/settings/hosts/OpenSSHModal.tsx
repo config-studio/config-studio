@@ -1,6 +1,6 @@
 import React from 'react';
-import { FileCode, Copy, Download, Upload } from 'lucide-react';
-import { Modal, Button } from '../../ui';
+import { FileCode, Download, Upload } from 'lucide-react';
+import { Modal, Button, CopyButton } from '../../ui';
 
 interface OpenSSHModalProps {
   isOpen: boolean;
@@ -79,19 +79,17 @@ export const OpenSSHModal: React.FC<OpenSSHModalProps> = ({
               className="w-full font-mono text-xs p-3 bg-black/40 border border-base-border rounded-xl text-emerald-400 focus:outline-none select-all"
             />
             <div className="flex items-center justify-end space-x-2">
-              <Button
-                type="button"
+              <CopyButton
+                value={openSSHConfigText}
+                label="Копировать"
+                copiedLabel="Скопировано!"
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(openSSHConfigText);
+                onCopied={() => {
                   setOpenSSHStatus('Скопировано в буфер обмена!');
                   setTimeout(() => setOpenSSHStatus(null), 2000);
                 }}
-                icon={<Copy size={13} />}
-              >
-                Копировать
-              </Button>
+              />
               <Button
                 type="button"
                 variant="primary"

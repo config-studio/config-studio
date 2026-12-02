@@ -36,6 +36,7 @@ import {
   List,
   ListItem,
   ScrollArea,
+  showGlobalToast,
 } from '../../ui';
 
 interface PluginsTabProps {
@@ -177,7 +178,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
       await loadPlugins();
       if (onReloadPlugins) await onReloadPlugins();
     } catch (err: any) {
-      alert(`Ошибка переключения плагина: ${err.message}`);
+      showGlobalToast(`Ошибка переключения плагина: ${err.message}`, 'error');
     }
   };
 
@@ -194,7 +195,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
       if (onReloadPlugins) await onReloadPlugins();
       setPluginToDelete(null);
     } catch (err: any) {
-      alert(`Ошибка удаления плагина: ${err.message}`);
+      showGlobalToast(`Ошибка удаления плагина: ${err.message}`, 'error');
     } finally {
       setIsDeletingPlugin(false);
     }
@@ -241,7 +242,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
       const pending = await api.inspectPluginUrl(item.downloadUrl);
       setPendingInstall(pending);
     } catch (err: any) {
-      alert(`Ошибка проверки плагина: ${err.message}`);
+      showGlobalToast(`Ошибка проверки плагина: ${err.message}`, 'error');
     } finally {
       setInstallingCatalogId(null);
     }
@@ -290,7 +291,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
       await loadCatalog();
       if (onReloadPlugins) await onReloadPlugins();
     } catch (err: any) {
-      alert(`Ошибка подтверждения установки: ${err.message}`);
+      showGlobalToast(`Ошибка подтверждения установки: ${err.message}`, 'error');
     } finally {
       setIsConfirmingInstall(false);
     }

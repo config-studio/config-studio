@@ -12,7 +12,7 @@ import {
 import { PluginSource, ProfilePreview } from '../../../types';
 import { api } from '../../../services/api';
 import { ProfileImportModal } from '../../ProfileImportModal';
-import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState, showGlobalToast } from '../../ui';
 
 interface ProfileTabProps {
   onReloadSettings?: () => Promise<void>;
@@ -69,7 +69,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       await loadSources();
       if (onReloadPlugins) await onReloadPlugins();
     } catch (err: any) {
-      alert(`Ошибка синхронизации каталогов: ${err.message}`);
+      showGlobalToast(`Ошибка синхронизации каталогов: ${err.message}`, 'error');
     } finally {
       setIsSyncingSources(false);
     }
@@ -88,7 +88,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setShowAddSourceForm(false);
       await loadSources();
     } catch (err: any) {
-      alert(`Ошибка добавления источника: ${err.message}`);
+      showGlobalToast(`Ошибка добавления источника: ${err.message}`, 'error');
     } finally {
       setIsAddingSource(false);
     }
@@ -99,7 +99,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       await api.updateSource(source.id, { enabled: !source.enabled });
       await loadSources();
     } catch (err: any) {
-      alert(`Ошибка обновления источника: ${err.message}`);
+      showGlobalToast(`Ошибка обновления источника: ${err.message}`, 'error');
     }
   };
 
@@ -115,7 +115,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       await loadSources();
       setSourceToDelete(null);
     } catch (err: any) {
-      alert(`Ошибка удаления источника: ${err.message}`);
+      showGlobalToast(`Ошибка удаления источника: ${err.message}`, 'error');
     } finally {
       setIsDeletingSource(false);
     }
@@ -130,7 +130,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setProfilePreview(preview);
       setIsProfileImportModalOpen(true);
     } catch (err: any) {
-      alert(`Ошибка чтения профиля: ${err.message}`);
+      showGlobalToast(`Ошибка чтения профиля: ${err.message}`, 'error');
     } finally {
       if (profileFileInputRef.current) profileFileInputRef.current.value = '';
     }
@@ -152,21 +152,25 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
       setIsProfileImportModalOpen(false);
       setProfilePreview(null);
 
-      let msg = 'Профиль успешно импортирован!\n';
-      if (res.settingsApplied) msg += '• Настройки внешнего вида применены.\n';
-      if (res.sourcesAdded > 0) msg += `• Добавлено новых источников: ${res.sourcesAdded}\n`;
-      if (res.pluginsQueued.length > 0) msg += `• Установлено плагинов: ${res.pluginsQueued.length}\n`;
-      if (res.pluginsEnabled && res.pluginsEnabled.length > 0) msg += `• Включено плагинов: ${res.pluginsEnabled.length}\n`;
+      const parts: string[] = [];
+      if (res.settingsApplied) parts.push('настройки применены');
+      if (res.sourcesAdded > 0) parts.push(`источников: +${res.sourcesAdded}`);
+      if (res.pluginsQueued.length > 0) parts.push(`установлено плагинов: ${res.pluginsQueued.length}`);
+      if (res.pluginsEnabled && res.pluginsEnabled.length > 0) parts.push(`включено: ${res.pluginsEnabled.length}`);
+      showGlobalToast(
+        parts.length > 0 ? parts.join(', ') : 'Профиль применён',
+        res.errors && res.errors.length > 0 ? 'warning' : 'success',
+        'Профиль импортирован'
+      );
       if (res.errors && res.errors.length > 0) {
-        msg += `\nПредупреждения:\n${res.errors.join('\n')}`;
+        showGlobalToast(res.errors.join('; '), 'warning', 'Предупреждения импорта');
       }
-      alert(msg);
 
       if (onReloadSettings) await onReloadSettings();
       if (onReloadPlugins) await onReloadPlugins();
       await loadSources();
     } catch (err: any) {
-      alert(`Ошибка импорта профиля: ${err.message}`);
+      showGlobalToast(`Ошибка импорта профиля: ${err.message}`, 'error');
     } finally {
       setIsImportingProfile(false);
     }

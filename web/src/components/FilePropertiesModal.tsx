@@ -16,7 +16,7 @@ import { OpenFile, Settings, FileRevision } from '../types';
 import { translations } from '../utils/i18n';
 import { computeSHA256, formatBytes, copyToClipboard } from '../utils/color';
 import { api } from '../services/api';
-import { Modal, Button, Badge, List, ListItem } from './ui';
+import { Modal, Button, Badge, List, ListItem, openConfirmDialog } from './ui';
 
 interface FilePropertiesModalProps {
   isOpen: boolean;
@@ -76,9 +76,16 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleRestore = (rev: FileRevision) => {
+  const handleRestore = async (rev: FileRevision) => {
     const timeStr = new Date(rev.timestamp).toLocaleTimeString();
-    if (confirm(t.restoreConfirm.replace('{time}', timeStr))) {
+    const ok = await openConfirmDialog({
+      title: t.restoreRevision || 'Восстановить ревизию',
+      message: t.restoreConfirm.replace('{time}', timeStr),
+      confirmText: t.restore || 'Восстановить',
+      cancelText: t.cancel || 'Отмена',
+      variant: 'warning',
+    });
+    if (ok) {
       onRestoreRevision(rev.content);
       onClose();
     }

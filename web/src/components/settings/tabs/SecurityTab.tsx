@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Shield,
   Cpu,
   Key,
-  Copy,
   Check,
   ShieldCheck,
   Globe,
   Info,
 } from 'lucide-react';
-import { Card, Input, Button, Toggle, Badge, SectionHeader } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, SectionHeader, CopyButton } from '../../ui';
 
 interface SecurityTabProps {
   authEnabled: boolean;
@@ -54,8 +53,6 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
   setTrustForwardAuth,
   t,
 }) => {
-  const [copiedKey, setCopiedKey] = useState(false);
-
   const generateRandomKey = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     let result = 'cs_';
@@ -63,13 +60,6 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
       result += chars.charAt(Math.floor(Math.random() * chars.length));
     }
     setApiKey(result);
-  };
-
-  const handleCopyKey = () => {
-    if (!apiKey) return;
-    navigator.clipboard.writeText(apiKey);
-    setCopiedKey(true);
-    setTimeout(() => setCopiedKey(false), 2000);
   };
 
   return (
@@ -147,15 +137,14 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                 value={apiKey}
                 className="flex-1 px-3 py-1.5 bg-white dark:bg-black/30 border border-base-border rounded-xl text-xs font-mono text-gray-900 dark:text-white select-all focus:outline-none"
               />
-              <Button
+              <CopyButton
+                value={apiKey}
+                label="Copy"
+                copiedLabel={t.copied || 'Скопировано'}
                 variant="secondary"
                 size="sm"
-                onClick={handleCopyKey}
-                icon={copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 title="Copy API Key"
-              >
-                {copiedKey ? t.copied : 'Copy'}
-              </Button>
+              />
               <Button
                 variant="secondary"
                 size="sm"

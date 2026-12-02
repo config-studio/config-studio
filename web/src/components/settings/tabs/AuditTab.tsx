@@ -17,7 +17,7 @@ import {
 import { AuditEvent } from '../../../types';
 import { api } from '../../../services/api';
 import { telemetry } from '../../../services/telemetry';
-import { ScrollArea, Card, Input, Button, Badge, List, ListItem } from '../../ui';
+import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast } from '../../ui';
 
 interface AuditTabProps {
   t: any;
@@ -73,7 +73,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`Ошибка экспорта логов: ${err.message}`);
+      showGlobalToast(`Ошибка экспорта логов: ${err.message}`, 'error');
     } finally {
       setIsExportingAudit(false);
     }

@@ -370,6 +370,23 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>🎨 Детали релиза v2.3.16: @config-studio/ui Wave 1 — PromptModal, CopyButton, FormField, Vanilla Form/Dialog SDK</b></summary>
+
+- [x] **Новые React-примитивы (`@config-studio/ui`)**:
+  - [x] `PromptModal` — неблокирующая модалка ввода (однострочный/multiline режим, `required`, sync/async `validate`, автофокус и сабмит по Enter / Ctrl+Enter).
+  - [x] `CopyButton` + общий `clipboard.ts` (`copyToClipboard` с `execCommand` fallback для HTTP/iframe).
+  - [x] `FormField` — единая вертикальная обёртка (`label`, `required`, `rightSlot`, `error`, `hint`/`description`).
+- [x] **Vanilla SDK (`window.ConfigStudio.ui`)**:
+  - [x] Добавлены Promise-диалоги `confirm(...)` и `prompt(...)`, а также `renderInput`, `renderTextarea`, `renderSearchInput`, `renderButton`, `renderCopyButton`, `renderFormField` (`vanillaControls.tsx`, `pluginBridge.ts`).
+- [x] **Миграция ядра `config-studio`**:
+  - [x] Полностью удалены нативные `confirm()`, `prompt()` и `alert()` в UI ядра (заменены на `openConfirmDialog`, `openPromptDialog` и `showGlobalToast`).
+  - [x] Кнопки копирования и клипборд в SFTP, настройках безопасности и SSH-ключах переведены на `CopyButton` / `copyToClipboard`.
+- [x] **Синхронизация документации и витрины**:
+  - [x] Обновлены типы `config-studio-plugin-docs/types/config-studio.d.ts`, `docs/03-javascript-api.md` и секции 23–25 в `config-studio-plugins/ui.html`.
+
+</details>
+
+<details>
 <summary><b>🚀 Детали волны релизов плагинов v1.0.0: glance, docker, systemd, crontab, explorer-plus + Core FileExplorer Ctrl+Click</b></summary>
 
 - [x] **Core First (`config-studio`)**:

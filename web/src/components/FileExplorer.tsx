@@ -37,7 +37,7 @@ import { SftpSendModal } from './sftp/SftpSendModal';
 import { SftpTreeExplorer } from './sftp/SftpTreeExplorer';
 import { SftpDualPaneModal } from './sftp/SftpDualPaneModal';
 import { sshHostService } from '../services/sshHosts';
-import { showGlobalToast } from './ui';
+import { showGlobalToast, openConfirmDialog, openPromptDialog } from './ui';
 
 interface FileExplorerProps {
   items?: FileItem[];
@@ -280,9 +280,14 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
     }
   };
 
-  const handleCreatePrompt = (isDir: boolean, rootId?: string) => {
+  const handleCreatePrompt = async (isDir: boolean, rootId?: string) => {
     const promptMsg = isDir ? t.enterFolderName : t.enterFileName;
-    const name = prompt(promptMsg);
+    const name = await openPromptDialog({
+      title: isDir ? (t.newFolder || 'Новая папка') : (t.newFile || 'Новый файл'),
+      label: promptMsg,
+      confirmText: t.create || 'Создать',
+      cancelText: t.cancel || 'Отмена',
+    });
     if (!name || !name.trim()) return;
 
     const targetRoot = rootId || selectedRootId || activeRootId || workspaces[0]?.id || 'default';
@@ -291,9 +296,15 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
     onCreateItem(fullPath, isDir, targetRoot);
   };
 
-  const handleRenamePrompt = (item: FileItem, e: React.MouseEvent, rootId?: string) => {
+  const handleRenamePrompt = async (item: FileItem, e: React.MouseEvent, rootId?: string) => {
     e.stopPropagation();
-    const newName = prompt(t.enterNewName, item.name);
+    const newName = await openPromptDialog({
+      title: t.ctxRename || 'Переименовать',
+      label: t.enterNewName || 'Новое имя:',
+      defaultValue: item.name,
+      confirmText: t.save || 'Переименовать',
+      cancelText: t.cancel || 'Отмена',
+    });
     if (!newName || !newName.trim() || newName.trim() === item.name) return;
     const dir = item.path.includes('/')
       ? item.path.substring(0, item.path.lastIndexOf('/'))
@@ -302,10 +313,16 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
     onRenameItem(item.path, newPath, rootId || item.root);
   };
 
-  const handleDeleteConfirm = (item: FileItem, e: React.MouseEvent, rootId?: string) => {
+  const handleDeleteConfirm = async (item: FileItem, e: React.MouseEvent, rootId?: string) => {
     e.stopPropagation();
     const msg = t.deleteConfirm.replace('{name}', item.name);
-    if (confirm(msg)) {
+    if (await openConfirmDialog({
+      title: t.ctxDelete || 'Удалить',
+      message: msg,
+      confirmText: t.ctxDelete || 'Удалить',
+      cancelText: t.cancel || 'Отмена',
+      variant: 'danger',
+    })) {
       onDeleteItem(item.path, rootId || item.root);
     }
   };

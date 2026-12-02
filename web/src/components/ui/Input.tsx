@@ -1,5 +1,6 @@
 import React, { forwardRef, useState } from 'react';
 import { Eye, EyeOff, Copy, Check } from 'lucide-react';
+import { copyToClipboard } from './clipboard';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
@@ -41,25 +42,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       const textToCopy = value !== undefined ? String(value) : '';
       if (!textToCopy) return;
 
-      try {
-        if (navigator?.clipboard?.writeText) {
-          await navigator.clipboard.writeText(textToCopy);
-        } else {
-          // Fallback for non-secure HTTP / iframe contexts
-          const ta = document.createElement('textarea');
-          ta.value = textToCopy;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.focus();
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
+      const ok = await copyToClipboard(textToCopy);
+      if (ok) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.warn('Clipboard copy failed:', err);
       }
     };
 
