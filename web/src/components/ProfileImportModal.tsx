@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { ProfilePreview } from '../types';
 import { translations } from '../utils/i18n';
-import { Modal, Button, Toggle, Badge } from './ui';
+import { Modal, Button, Toggle, Badge, ScrollArea } from './ui';
 
 interface ProfileImportModalProps {
   isOpen: boolean;
@@ -85,13 +85,13 @@ export const ProfileImportModal: React.FC<ProfileImportModalProps> = ({
           </div>
 
           {applySettings && settingsDiff.length > 0 && (
-            <div className="pt-2 border-t border-base-border/50 space-y-1 max-h-36 overflow-y-auto custom-scrollbar">
+            <ScrollArea orientation="vertical" maxHeight="9rem" className="pt-2 border-t border-base-border/50" contentClassName="space-y-1">
               {settingsDiff.map((diff, idx) => (
                 <p key={idx} className="text-xs text-gray-400 font-mono">
                   • {diff}
                 </p>
               ))}
-            </div>
+            </ScrollArea>
           )}
         </div>
 
@@ -120,7 +120,7 @@ export const ProfileImportModal: React.FC<ProfileImportModalProps> = ({
           </div>
 
           {importSources && newSources.length > 0 && (
-            <div className="pt-2 border-t border-base-border/50 space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar">
+            <ScrollArea orientation="vertical" maxHeight="7rem" className="pt-2 border-t border-base-border/50" contentClassName="space-y-1.5">
               {newSources.map((s) => (
                 <div key={s.id} className="flex items-center justify-between text-xs">
                   <span className="text-gray-200 font-medium">{s.name}</span>
@@ -129,7 +129,7 @@ export const ProfileImportModal: React.FC<ProfileImportModalProps> = ({
                   </span>
                 </div>
               ))}
-            </div>
+            </ScrollArea>
           )}
         </div>
 
@@ -162,7 +162,7 @@ export const ProfileImportModal: React.FC<ProfileImportModalProps> = ({
           </div>
 
           {autoInstallPlugins && pluginsStatus.length > 0 && (
-            <div className="pt-2 border-t border-base-border/50 space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
+            <ScrollArea orientation="vertical" maxHeight="9rem" className="pt-2 border-t border-base-border/50" contentClassName="space-y-1.5">
               {pluginsStatus.map((p) => {
                 let badge = (
                   <Badge variant="neutral" size="sm">
@@ -195,7 +195,7 @@ export const ProfileImportModal: React.FC<ProfileImportModalProps> = ({
                   </div>
                 );
               })}
-            </div>
+            </ScrollArea>
           )}
         </div>
       </Modal.Body>

@@ -12,7 +12,7 @@ import {
 import { PluginSource, ProfilePreview } from '../../../types';
 import { api } from '../../../services/api';
 import { ProfileImportModal } from '../../ProfileImportModal';
-import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState, showGlobalToast } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState, ScrollArea, showGlobalToast } from '../../ui';
 
 interface ProfileTabProps {
   onReloadSettings?: () => Promise<void>;
@@ -177,7 +177,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   };
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea orientation="vertical" className="p-6 flex-1 min-h-0" contentClassName="space-y-6">
       {/* Card 1: 1-Click Profile Portability */}
       <Card className="p-5 space-y-4">
         <div className="flex items-center space-x-3">
@@ -407,6 +407,6 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         variant="danger"
         loading={isDeletingSource}
       />
-    </div>
+    </ScrollArea>
   );
 };

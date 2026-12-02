@@ -20,6 +20,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
+import { ScrollArea } from '../ui';
 import { SSHHost, SFTPFileInfo, Settings } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
 import { api } from '../../services/api';
@@ -682,8 +683,10 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       </div>
 
       {/* 3. Directory Content Tree */}
-      <div
-        className="flex-1 overflow-y-auto p-2 space-y-0.5 custom-scrollbar min-h-0"
+      <ScrollArea
+        orientation="vertical"
+        className="flex-1 p-2 min-h-0"
+        contentClassName="space-y-0.5"
         onContextMenu={(e) => {
           e.preventDefault();
           setContextMenuState({ x: e.clientX, y: e.clientY });
@@ -816,7 +819,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
             </div>
           );
         })}
-      </div>
+      </ScrollArea>
 
       {/* 4. Bottom Quick Actions: + New File, + New Folder, Upload */}
       <div className="p-2 border-t border-base-border bg-base-surface flex items-center justify-between gap-1 text-xs shrink-0">

@@ -1,5 +1,5 @@
 import { telemetry } from '../telemetry';
-import { GuardIssue } from '../../types';
+import { GuardIssue, TargetExecOutput } from '../../types';
 
 export class PreSaveGuardError extends Error {
   guard: GuardIssue;
@@ -81,5 +81,20 @@ export async function webFetch(url: string, options: RequestInit = {}): Promise<
     }
     throw err;
   }
+}
+
+/** Parses JSON command output from local, remote-proxy, or SSH exec endpoints into a uniform TargetExecOutput. */
+export async function parseTargetExecResponse(
+  res: Response,
+  startedAt: number
+): Promise<TargetExecOutput> {
+  const data = await res.json().catch(() => ({}));
+  return {
+    exitCode: typeof data.exitCode === 'number' ? data.exitCode : res.ok ? 0 : 1,
+    stdout: data.stdout || '',
+    stderr: data.stderr || data.error || (!res.ok ? `HTTP ${res.status}` : ''),
+    durationMs: typeof data.durationMs === 'number' ? data.durationMs : Date.now() - startedAt,
+    error: data.error,
+  };
 }
 

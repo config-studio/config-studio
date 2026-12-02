@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { X, Plus, Zap } from 'lucide-react';
 import { StatusDot, StatusDotType } from './StatusDot';
+import { ScrollArea } from './ScrollArea';
 
 export interface PillTabItem {
   id: string;
@@ -47,27 +48,6 @@ export const PillTabs: React.FC<PillTabsProps> = ({
   const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!enableWheelScroll || variant === 'segmented') return;
-    const el = trackRef.current;
-    if (!el) return;
-
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY !== 0 && e.deltaX === 0) {
-        const maxScrollLeft = el.scrollWidth - el.clientWidth;
-        if (maxScrollLeft > 1) {
-          e.preventDefault();
-          el.scrollLeft += e.deltaY;
-        }
-      }
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-    };
-  }, [enableWheelScroll, variant]);
-
-  useEffect(() => {
     const el = trackRef.current;
     if (!el || !activeId) return;
     const activeBtn = el.querySelector('[aria-selected="true"]') as HTMLElement | null;
@@ -91,21 +71,9 @@ export const PillTabs: React.FC<PillTabsProps> = ({
     }
   };
 
-  return (
-    <div className={`flex items-center justify-between gap-3 min-w-0 overflow-hidden ${variant === 'segmented' ? 'w-full' : ''} ${className}`}>
-      {/* Recessed Segmented Track */}
-      <div
-        ref={trackRef}
-        className={`flex items-center select-none flex-1 min-w-0 max-w-full touch-pan-x ${
-          variant === 'segmented'
-            ? 'w-full p-1 rounded-2xl gap-1 bg-black/15 dark:bg-black/35 overflow-hidden border border-base-border shadow-inner'
-            : variant === 'dock'
-            ? 'p-0.5 rounded-xl gap-0.5 bg-black/10 dark:bg-black/35 overflow-x-auto custom-scrollbar border border-base-border shadow-inner'
-            : 'p-1 rounded-2xl gap-1 bg-black/15 dark:bg-black/35 overflow-x-auto custom-scrollbar border border-base-border shadow-inner'
-        } ${trackClassName}`}
-        role="tablist"
-      >
-        {items.map((tab) => {
+  const trackInner = (
+    <>
+      {items.map((tab) => {
           const isSelected = activeId === tab.id;
           const showClose = Boolean(
             onClose && (tab.closable === true || (tab.closable !== false && variant === 'files'))
@@ -211,7 +179,38 @@ export const PillTabs: React.FC<PillTabsProps> = ({
             <Plus size={14} />
           </button>
         )}
-      </div>
+    </>
+  );
+
+  return (
+    <div className={`flex items-center justify-between gap-3 min-w-0 overflow-hidden ${variant === 'segmented' ? 'w-full' : ''} ${className}`}>
+      {/* Recessed Segmented Track */}
+      {variant === 'segmented' ? (
+        <div
+          ref={trackRef}
+          className={`flex items-center select-none flex-1 min-w-0 max-w-full touch-pan-x w-full p-1 rounded-2xl gap-1 bg-black/15 dark:bg-black/35 overflow-hidden border border-base-border shadow-inner ${trackClassName}`}
+          role="tablist"
+        >
+          {trackInner}
+        </div>
+      ) : (
+        <ScrollArea
+          ref={trackRef}
+          orientation="horizontal"
+          horizontalWheel={enableWheelScroll}
+          className={`flex-1 min-w-0 max-w-full border border-base-border shadow-inner ${
+            variant === 'dock'
+              ? 'rounded-xl bg-black/10 dark:bg-black/35'
+              : 'rounded-2xl bg-black/15 dark:bg-black/35'
+          }`}
+          contentClassName={`flex items-center select-none touch-pan-x w-max min-w-full ${
+            variant === 'dock' ? 'p-0.5 gap-0.5' : 'p-1 gap-1'
+          } ${trackClassName}`}
+          role="tablist"
+        >
+          {trackInner}
+        </ScrollArea>
+      )}
 
       {/* Optional Right Action Slot (PluginActionGroup) */}
       {rightSlot && (

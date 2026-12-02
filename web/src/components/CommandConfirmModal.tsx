@@ -1,6 +1,6 @@
 import React from 'react';
 import { Terminal, ShieldAlert } from 'lucide-react';
-import { Modal, Button, Badge } from './ui';
+import { Modal, Button, Badge, ScrollArea } from './ui';
 
 interface CommandConfirmModalProps {
   isOpen: boolean;
@@ -34,10 +34,14 @@ export const CommandConfirmModal: React.FC<CommandConfirmModalProps> = ({
           Команда классифицирована системой безопасности как требующая вашего прямого согласия:
         </p>
 
-        <div className="bg-black/40 border border-base-border rounded-xl p-3 flex items-start space-x-2 font-mono text-xs text-emerald-400 select-all overflow-x-auto">
+        <ScrollArea
+          orientation="horizontal"
+          className="bg-black/40 border border-base-border rounded-xl p-3 font-mono text-xs text-emerald-400 select-all"
+          contentClassName="flex items-start space-x-2"
+        >
           <Terminal size={14} className="mt-0.5 shrink-0 text-gray-500" />
           <span className="break-all">{command}</span>
-        </div>
+        </ScrollArea>
 
         <p className="text-[11px] text-gray-500">
           Система безопасности Config Studio требует явного согласия администратора перед выполнением команд, способных повлиять на состояние хоста.

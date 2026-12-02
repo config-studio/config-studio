@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { ScrollArea } from '@config-studio/ui';
 import { ToolbarButtonDef, SplitActionOption, OpenFile } from '../types';
 import {
   Play,
@@ -245,7 +246,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
                   <div className="px-3 py-1.5 border-b border-base-border text-[10px] uppercase font-semibold text-[var(--text-muted)] tracking-wider truncate">
                     Выберите действие{currentFile?.name ? ` (${currentFile.name})` : ''}
                   </div>
-                  <div className="max-h-56 overflow-y-auto py-1">
+                  <ScrollArea orientation="vertical" maxHeight="14rem" contentClassName="py-1">
                     {btn.options?.map((opt) => {
                       const isSelected = opt.id === activeOption.id;
                       return (
@@ -279,7 +280,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
                         </button>
                       );
                     })}
-                  </div>
+                  </ScrollArea>
                 </div>
               )}
             </div>

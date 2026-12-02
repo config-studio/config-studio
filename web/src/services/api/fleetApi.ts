@@ -4,8 +4,9 @@ import {
   SSHKeyPair,
   SFTPRequest,
   SFTPFileInfo,
+  TargetExecOutput,
 } from '../../types';
-import { webFetch, PreSaveGuardError, remoteEndpoint } from './client';
+import { webFetch, PreSaveGuardError, remoteEndpoint, parseTargetExecResponse } from './client';
 
 export const fleetApi = {
   // SSH & SFTP Core APIs
@@ -145,6 +146,16 @@ export const fleetApi = {
       throw new Error(text || 'Failed to rename remote item');
     }
     return res.json();
+  },
+
+  async execSSH(hostId: string, cmd: string, timeoutSec: number = 30): Promise<TargetExecOutput> {
+    const startedAt = Date.now();
+    const res = await webFetch('/api/ssh/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hostId, cmd, timeoutSec }),
+    });
+    return parseTargetExecResponse(res, startedAt);
   },
 
   // System Update APIs (CORE-001)

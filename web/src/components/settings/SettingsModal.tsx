@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { translations, getAvailableLanguages, subscribeLanguages, LanguageMeta } from '../../utils/i18n';
 import { SettingsModalProps, SettingsTab } from './types';
-import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, showGlobalToast } from '../ui';
+import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, ScrollArea, showGlobalToast } from '../ui';
 import { GeneralTab } from './tabs/GeneralTab';
 import { SecurityTab } from './tabs/SecurityTab';
 import { SecretsTab } from './tabs/SecretsTab';
@@ -124,32 +124,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const el = tabsStripRef.current;
-    if (!el) return;
-
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY !== 0 && e.deltaX === 0) {
-        const maxScrollLeft = el.scrollWidth - el.clientWidth;
-        if (maxScrollLeft > 0) {
-          const canScrollLeft = e.deltaY < 0 && el.scrollLeft > 0;
-          const canScrollRight = e.deltaY > 0 && el.scrollLeft < maxScrollLeft;
-
-          if (canScrollLeft || canScrollRight) {
-            e.preventDefault();
-            el.scrollLeft += e.deltaY;
-          }
-        }
-      }
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
     const activeBtn = tabsStripRef.current?.querySelector('[aria-selected="true"]');
     if (activeBtn) {
       activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
@@ -249,21 +223,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       />
 
       {/* Unified PillTabs Navigation Strip with Centering & Wheel Scroll */}
-      <div
+      <ScrollArea
         ref={tabsStripRef}
-        className="px-3 sm:px-5 py-2 sm:py-2.5 border-b border-base-border bg-base-surface shrink-0 overflow-x-auto touch-pan-x custom-scrollbar"
+        orientation="horizontal"
+        horizontalWheel
+        className="px-3 sm:px-5 py-2 sm:py-2.5 border-b border-base-border bg-base-surface shrink-0 touch-pan-x"
+        contentClassName="flex justify-start sm:justify-center min-w-full w-max"
       >
-        <div className="flex justify-start sm:justify-center min-w-full w-max">
-          <PillTabs
-            items={tabItems}
-            activeId={activeTab}
-            onChange={(id) => setActiveTab(id as SettingsTab)}
-            variant="filters"
-            size="sm"
-            className="w-fit"
-          />
-        </div>
-      </div>
+        <PillTabs
+          items={tabItems}
+          activeId={activeTab}
+          onChange={(id) => setActiveTab(id as SettingsTab)}
+          variant="filters"
+          size="sm"
+          className="w-fit"
+        />
+      </ScrollArea>
 
       {/* Active Tab Content Area - Zero Layout Shift */}
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
@@ -323,7 +298,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {activeTab === 'ssh' && (
-            <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
+            <ScrollArea orientation="vertical" className="p-6 flex-1 min-h-0">
               <SSHHostsTab
                 accentColor={accentColor}
                 onOpenTerminal={(host) => {
@@ -331,7 +306,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onOpenTerminal?.(host);
                 }}
               />
-            </div>
+            </ScrollArea>
           )}
 
           {activeTab === 'plugins' && (

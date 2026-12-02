@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, AlertCircle, User, Globe, Cpu } from 'lucide-react';
 import { AuditEvent } from '../../types';
-import { Badge } from '../ui';
+import { Badge, ScrollArea } from '../ui';
 
 export interface OutputTabProps {
   recentAudit: AuditEvent[];
@@ -19,7 +19,11 @@ export const OutputTab: React.FC<OutputTabProps> = ({
   return (
     <div className="space-y-1.5 p-2 font-mono text-xs">
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1 pb-1.5 border-b border-base-border overflow-x-auto text-[11px] no-scrollbar">
+      <ScrollArea
+        orientation="horizontal"
+        className="pb-1.5 border-b border-base-border text-[11px]"
+        contentClassName="flex items-center gap-1"
+      >
         <button
           type="button"
           onClick={() => onCategoryChange('')}
@@ -79,7 +83,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({
           <Cpu className="w-3 h-3 text-slate-500 shrink-0" />
           <span>Система</span>
         </button>
-      </div>
+      </ScrollArea>
 
       {recentAudit.length > 0 ? (
         recentAudit.map((evt) => (

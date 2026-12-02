@@ -15,7 +15,7 @@ import {
   Edit2,
   FileCode,
 } from 'lucide-react';
-import { Modal, ContextMenu, ContextMenuItem, Table, TableColumn, openConfirmDialog, openPromptDialog, copyToClipboard } from '../ui';
+import { Modal, ContextMenu, ContextMenuItem, Table, TableColumn, ScrollArea, openConfirmDialog, openPromptDialog, copyToClipboard } from '../ui';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
 import { SSHHost, Settings, WorkspaceRoot, SFTPFileInfo } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
@@ -1062,7 +1062,11 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
 
           {/* Right Content: If __picker__, show HostPickerView; else show Table */}
           {rightHostId === '__picker__' ? (
-            <div className="flex-1 flex flex-col items-center justify-start p-6 overflow-y-auto custom-scrollbar">
+            <ScrollArea
+              orientation="vertical"
+              className="flex-1 min-h-0"
+              contentClassName="flex flex-col items-center justify-start p-6"
+            >
               <div className="w-12 h-12 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent mb-2.5">
                 <Server className="w-6 h-6" />
               </div>
@@ -1153,7 +1157,7 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
                     </div>
                   ))}
               </div>
-            </div>
+            </ScrollArea>
           ) : (
             <>
               {/* Breadcrumbs & Filter */}
@@ -1192,7 +1196,7 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
 
       {/* 3. Bottom Hotkey Actions & Status */}
       <div className="h-11 bg-base-surface border-t border-base-border px-3 flex items-center justify-between shrink-0 text-xs select-none">
-        <div className="flex items-center space-x-1.5 overflow-x-auto">
+        <ScrollArea orientation="horizontal" contentClassName="flex items-center space-x-1.5">
           <button
             type="button"
             onClick={() => {
@@ -1240,7 +1244,7 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
             <kbd className="px-1 py-0.5 rounded bg-black/10 dark:bg-black/30 text-[10px] text-rose-500 font-mono">F8</kbd>
             <span>Удалить</span>
           </button>
-        </div>
+        </ScrollArea>
 
         <div className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse" />

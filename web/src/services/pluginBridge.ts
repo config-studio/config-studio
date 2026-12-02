@@ -43,6 +43,8 @@ import {
   ContextMenuTarget,
   SecretItem,
   SSHHost,
+  ExecTarget,
+  TargetExecOutput,
 } from '../types';
 import { contextMenuRegistry } from './contextMenuRegistry';
 import {
@@ -414,6 +416,99 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
         }
       },
 
+      targets: {
+        list: async (pluginId?: string, opts?: { localLabel?: string }): Promise<ExecTarget[]> => {
+          const targets: ExecTarget[] = [
+            { mode: 'local', label: opts?.localLabel || 'Локальная машина (Local)' },
+          ];
+          try {
+            const fleet = pluginId
+              ? await bridge.services.getOptional('fleet-manager', pluginId)
+              : null;
+            if (fleet && typeof fleet.getServers === 'function') {
+              for (const srv of (await fleet.getServers()) || []) {
+                if (srv.id === 'localhost') continue;
+                if (srv.connection?.agent?.enabled && srv.connection.agent.url) {
+                  targets.push({
+                    mode: 'agent',
+                    hostId: srv.id,
+                    agentUrl: srv.connection.agent.url,
+                    label: `⚡ Agent: ${srv.name || srv.id}`,
+                  });
+                } else if (srv.connection?.ssh?.enabled) {
+                  targets.push({
+                    mode: 'ssh',
+                    hostId: srv.id,
+                    label: `🔑 SSH: ${srv.name || srv.id}`,
+                  });
+                }
+              }
+            }
+          } catch (_) {}
+
+          try {
+            for (const h of sshHostService.list()) {
+              if (!targets.some((t) => t.hostId === h.id)) {
+                targets.push({
+                  mode: 'ssh',
+                  hostId: h.id,
+                  label: `🔑 SSH: ${h.name || h.host}`,
+                });
+              }
+            }
+          } catch (_) {}
+
+          return targets;
+        },
+
+        exec: async (
+          pluginId: string,
+          target: ExecTarget,
+          command: string,
+          opts?: { timeoutSec?: number; cwd?: string }
+        ): Promise<TargetExecOutput> => {
+          const startedAt = Date.now();
+          if (!target || target.mode === 'local') {
+            const res = await bridge.exec({
+              pluginId,
+              command: 'sh',
+              args: ['-c', command],
+              cwd: opts?.cwd,
+            });
+            return {
+              exitCode: res?.exitCode ?? 0,
+              stdout: res?.stdout || '',
+              stderr: res?.stderr || '',
+              durationMs: res?.durationMs ?? Date.now() - startedAt,
+              error: res?.error,
+            };
+          }
+
+          if (target.mode === 'agent' && target.agentUrl) {
+            return api.execRemotePluginCommand(
+              target.agentUrl,
+              pluginId,
+              'sh',
+              ['-c', command],
+              opts?.cwd,
+              true
+            );
+          }
+
+          if (!target.hostId) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: 'Host ID is required for SSH execution',
+              durationMs: Date.now() - startedAt,
+              error: 'Host ID is required for SSH execution',
+            };
+          }
+
+          return api.execSSH(target.hostId, command, opts?.timeoutSec ?? 30);
+        },
+      },
+
       startProcess: async (req: {
         pluginId: string;
         command: string;
@@ -746,6 +841,7 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
     Object.freeze(bridge.sysinfo);
     Object.freeze(bridge.telemetry);
     Object.freeze(bridge.logs);
+    Object.freeze(bridge.targets);
   } catch (err) {
     console.warn('[PluginBridge] Could not freeze some bridge namespaces:', err);
   }

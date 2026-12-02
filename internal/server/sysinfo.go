@@ -11,7 +11,7 @@ import (
 )
 
 // CoreVersion is the single source of truth for the running Config Studio Core binary version.
-var CoreVersion = "2.3.17"
+var CoreVersion = "2.3.18"
 
 // handleSysInfo returns system metrics for Localhost or an active/requested server node.
 func (s *Server) handleSysInfo(w http.ResponseWriter, r *http.Request) {

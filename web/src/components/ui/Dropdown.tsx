@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Check, Search, X } from 'lucide-react';
 import { StatusDot, StatusDotType } from './StatusDot';
+import { ScrollArea } from './ScrollArea';
 
 export type DropdownBadgeColor = 'default' | 'green' | 'blue' | 'purple' | 'amber' | 'rose';
 
@@ -387,7 +388,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           )}
 
           {/* Options List */}
-          <div ref={listRef} className="overflow-y-auto custom-scrollbar p-1 space-y-0.5 flex-1">
+          <ScrollArea ref={listRef} orientation="vertical" className="min-h-0 flex-1" contentClassName="p-1 space-y-0.5">
             {filteredOptions.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-gray-500">
                 Ничего не найдено
@@ -447,7 +448,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
                 );
               })
             )}
-          </div>
+          </ScrollArea>
         </div>
       )}
 

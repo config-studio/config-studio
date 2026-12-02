@@ -13,6 +13,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { SearchInput } from './SearchInput';
+import { ScrollArea } from './ScrollArea';
 import { Dropdown, DropdownOption } from './Dropdown';
 import { StatusBadge, StatusBadgeVariant } from './StatusBadge';
 import { StatusDot } from './StatusDot';
@@ -366,10 +367,12 @@ export const LogViewer: React.FC<LogViewerProps> = ({
 
       {/* Main Logs Viewport */}
       <div className="relative flex-1 min-h-0 overflow-hidden bg-[var(--bg-base)]">
-        <div
+        <ScrollArea
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full w-full overflow-y-auto overflow-x-hidden font-mono text-[11px] leading-relaxed p-2 space-y-0.5 select-text"
+          orientation="vertical"
+          className="h-full w-full"
+          contentClassName="font-mono text-[11px] leading-relaxed p-2 space-y-0.5 select-text"
         >
           {filteredEntries.length === 0 ? (
             <div className="h-full flex items-center justify-center p-6">
@@ -438,16 +441,16 @@ export const LogViewer: React.FC<LogViewerProps> = ({
                       </button>
                     )}
                     {isExpanded && e.raw && (
-                      <div className="mt-1 p-2 rounded bg-black/40 border border-base-border text-[10px] text-gray-300 font-mono overflow-x-auto whitespace-pre">
+                      <ScrollArea orientation="horizontal" horizontalWheel className="mt-1 rounded bg-black/40 border border-base-border" contentClassName="p-2 text-[10px] text-gray-300 font-mono whitespace-pre">
                         {e.raw}
-                      </div>
+                      </ScrollArea>
                     )}
                   </div>
                 </div>
               );
             })
           )}
-        </div>
+        </ScrollArea>
 
         {/* Floating Scroll-to-Bottom / Resume button when paused */}
         {!isAutoScroll && (

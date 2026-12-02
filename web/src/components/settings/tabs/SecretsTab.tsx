@@ -552,7 +552,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
 
         {/* Filter Pills + Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 min-w-0">
-          <div className="overflow-x-auto no-scrollbar max-w-full shrink-0">
+          <ScrollArea orientation="horizontal" className="max-w-full shrink-0">
             <PillTabs
               items={categoryTabItems}
               activeId={activeCategory}
@@ -561,7 +561,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
               size="sm"
               className="w-fit"
             />
-          </div>
+          </ScrollArea>
 
           <SearchInput
             value={searchQuery}

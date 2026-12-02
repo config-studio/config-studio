@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Server, Plus, Edit2, Trash2, Terminal, ArrowRight, Folder, Shield, Key } from 'lucide-react';
-import { SearchInput, Button, Badge, EmptyState } from '@config-studio/ui';
+import { SearchInput, Button, Badge, EmptyState, ScrollArea } from '@config-studio/ui';
 import { SSHHost } from '../../types';
 
 export interface TerminalHostLauncherProps {
@@ -67,7 +67,7 @@ export const TerminalHostLauncher: React.FC<TerminalHostLauncherProps> = ({
 
       {/* Host Cards Grid */}
       {filteredHosts.length > 0 ? (
-        <div className="flex-1 overflow-y-auto custom-scrollbar pr-1">
+        <ScrollArea orientation="vertical" className="flex-1 min-h-0 pr-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5">
             {filteredHosts.map((host) => {
               const authBadge =
@@ -151,7 +151,7 @@ export const TerminalHostLauncher: React.FC<TerminalHostLauncherProps> = ({
               );
             })}
           </div>
-        </div>
+        </ScrollArea>
       ) : hosts.length === 0 ? (
         /* Empty State: No hosts yet */
         <div className="flex-1 flex flex-col items-center justify-center p-8">

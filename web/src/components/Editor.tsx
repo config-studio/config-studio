@@ -663,7 +663,11 @@ export const Editor: React.FC<EditorProps> = ({
           </div>
 
           {/* Mobile Developer Accessory Bar (touch keys for config editing) */}
-          <div className="md:hidden flex items-center gap-1.5 px-2 py-1.5 min-h-[40px] bg-base-surface border-t border-base-border overflow-x-auto select-none shrink-0 z-20 custom-scrollbar">
+          <ScrollArea
+            orientation="horizontal"
+            className="md:hidden min-h-[40px] bg-base-surface border-t border-base-border select-none shrink-0 z-20"
+            contentClassName="flex items-center gap-1.5 px-2 py-1.5"
+          >
             <button
               type="button"
               onClick={handleMobileTab}
@@ -682,7 +686,7 @@ export const Editor: React.FC<EditorProps> = ({
                 {char}
               </button>
             ))}
-          </div>
+          </ScrollArea>
         </>
       )}
     </div>

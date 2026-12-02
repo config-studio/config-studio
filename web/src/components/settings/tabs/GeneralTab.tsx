@@ -18,7 +18,7 @@ import { Settings, SystemUpdateInfo } from '../../../types';
 import { api } from '../../../services/api';
 import { LanguageMeta } from '../../../utils/i18n';
 import { PRESET_BASE_COLORS, PRESET_ACCENT_COLORS } from '../types';
-import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock } from '../../ui';
+import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea } from '../../ui';
 
 interface GeneralTabProps {
   settings: Settings;
@@ -132,7 +132,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   };
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea orientation="vertical" className="p-6 flex-1 min-h-0" contentClassName="space-y-6">
       {/* App Title */}
       <div>
         <Input
@@ -454,6 +454,6 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           />
         )}
       </Card>
-    </div>
+    </ScrollArea>
   );
 };

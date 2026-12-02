@@ -222,7 +222,7 @@ export const PluginSettingsTab: React.FC<PluginSettingsTabProps> = ({
       </div>
 
       {/* Right Column: Settings Content for Selected Plugin */}
-      <div className="flex-1 flex flex-col overflow-y-auto bg-base-surface custom-scrollbar">
+      <ScrollArea orientation="vertical" className="flex-1 min-h-0 bg-base-surface" contentClassName="flex flex-col min-h-full">
         {!selectedPlugin ? (
           <EmptyState
             icon={<Package size={36} />}
@@ -444,7 +444,7 @@ export const PluginSettingsTab: React.FC<PluginSettingsTabProps> = ({
             </Card>
           </div>
         )}
-      </div>
+      </ScrollArea>
     </div>
   );
 };

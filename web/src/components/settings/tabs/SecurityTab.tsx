@@ -8,7 +8,7 @@ import {
   Globe,
   Info,
 } from 'lucide-react';
-import { Card, Input, Button, Toggle, Badge, SectionHeader, CopyButton } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, SectionHeader, CopyButton, ScrollArea } from '../../ui';
 
 interface SecurityTabProps {
   authEnabled: boolean;
@@ -63,7 +63,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
   };
 
   return (
-    <div className="p-6 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea orientation="vertical" className="p-6 flex-1 min-h-0" contentClassName="space-y-5">
       {/* Direct Authentication Card */}
       <Card className="p-4 space-y-3">
         <SectionHeader
@@ -251,6 +251,6 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
           </div>
         )}
       </Card>
-    </div>
+    </ScrollArea>
   );
 };

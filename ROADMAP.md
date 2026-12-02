@@ -370,6 +370,20 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>🧩 Детали релиза v2.3.18: Unified Targets API, тотальный ScrollArea, модульный Vanilla SDK и Vitest</b></summary>
+
+- [x] **Core Targets API (`window.ConfigStudio.targets`)**:
+  - [x] Добавлен нативный API `targets.list(pluginId, opts)` (объединение Local, Remote Agent из `fleet-manager` и SSH Host Storage) и `targets.exec(pluginId, target, command, opts)` (единая маршрутизация Local/Agent/SSH с confirm-защитой и `parseTargetExecResponse`).
+- [x] **Полная миграция ядра на `<ScrollArea>`**:
+  - [x] Переведены все оставшиеся прокручиваемые области ядра (`ErrorBoundary`, `CommandConfirmModal`, `OutputTab`, `ProfileImportModal`, `Editor`, `ActionToolbar`, `TerminalHostLauncher`, `SettingsModal`, вкладки настроек, `LogStreamLauncher`, `BottomDockStrip`, `FileExplorer`, `SftpTreeExplorer`, `SftpDualPaneModal`, `StructureOutline`) и сами примитивы `@config-studio/ui` (`PillTabs`, `Dropdown`, `LogViewer`) на `<ScrollArea>`.
+- [x] **Декомпозиция `@config-studio/ui` (`vanillaControls.tsx` → `vanilla/*`)**:
+  - [x] Разбит `vanillaControls.tsx` (2046 строк) на модули (`utils.tsx`, `forms.tsx`, `dialogs.tsx`, `data.tsx`, `feedback.tsx`, `index.ts`) с единым `createMountRoot` и сохранением всех ре-экспортов.
+- [x] **Unit-тестирование и CI (`Vitest` + `jsdom`)**:
+  - [x] Подключены `vitest` + `jsdom` в `web/`, добавлены тесты для `@config-studio/ui` контролов, `window.ConfigStudio.targets` и `pathSecurity` (14 тестов), включены `typecheck`, `vitest`, `test:security` и `go test ./...` в `.github/workflows/build.yml`.
+
+</details>
+
+<details>
 <summary><b>📊 Детали релиза v2.3.17: @config-studio/ui Wave 2 — ProgressBar, StatCard, FilterBar, CodeBlock, Collapsible & Display SDK</b></summary>
 
 - [x] **Новые React-примитивы (`@config-studio/ui`)**:

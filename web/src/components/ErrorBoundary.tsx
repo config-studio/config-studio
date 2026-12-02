@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { telemetry } from '../services/telemetry';
-import { CodeBlock, Collapsible } from './ui';
+import { CodeBlock, Collapsible, ScrollArea } from './ui';
 
 interface Props {
   children: ReactNode;
@@ -78,9 +78,13 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {/* Error Message Box */}
-            <div className="text-xs text-rose-300 font-mono bg-black/50 p-3 rounded-xl border border-rose-950/60 text-left overflow-x-auto max-h-32">
+            <ScrollArea
+              orientation="horizontal"
+              maxHeight="8rem"
+              className="text-xs text-rose-300 font-mono bg-black/50 p-3 rounded-xl border border-rose-950/60 text-left"
+            >
               {errorMsg}
-            </div>
+            </ScrollArea>
 
             {/* AI Report & Crash Actions */}
             <div className="flex flex-col sm:flex-row gap-2 pt-1">

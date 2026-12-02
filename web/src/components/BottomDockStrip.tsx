@@ -414,7 +414,11 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
 
           {/* Panel Header & Controls */}
           <div className="h-8 px-3 border-b border-base-border bg-base-surface flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <div className="flex items-center space-x-2 min-w-0 flex-1 overflow-x-auto custom-scrollbar">
+            <ScrollArea
+              orientation="horizontal"
+              className="min-w-0 flex-1"
+              contentClassName="flex items-center space-x-2"
+            >
               {activePanelId === 'terminal' ? (
                 <div className="flex items-center space-x-2 min-w-0 flex-1 pr-2">
                   <PillTabs
@@ -470,7 +474,7 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
                   warningsLabel={t.dockWarnings}
                 />
               )}
-            </div>
+            </ScrollArea>
 
             <div className="flex items-center space-x-1 shrink-0">
               {/* Terminal session action buttons */}
@@ -725,14 +729,14 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
 
             {/* 5. SysInfo Hardware Monitoring Target (Screenshot 2 as Dock Tab) */}
             {activePanelId === 'sysinfo' && (
-              <div className="h-full w-full overflow-y-auto custom-scrollbar p-3 sm:p-4 bg-base">
+              <ScrollArea orientation="vertical" className="h-full w-full p-3 sm:p-4 bg-base">
                 <SysInfoPanel
                   state={sysInfoState}
                   onRefresh={() => sysinfoService.refresh()}
                   language={language}
                   accentColor={accentColor}
                 />
-              </div>
+              </ScrollArea>
             )}
           </div>
         </div>
@@ -763,7 +767,7 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
       {/* The Always-Visible Strip Bar (Sandwich Tier 2: PillTabs) */}
       <div className="min-h-[32px] sm:min-h-[28px] h-8 sm:h-7 px-2 bg-base-surface border-t border-base-border flex items-center justify-between text-xs select-none shrink-0 pb-[env(safe-area-inset-bottom)]">
         {/* Left: Tab Buttons (Option 2: PillTabs) */}
-        <div className="flex-1 min-w-0 pr-2 overflow-x-auto custom-scrollbar">
+        <ScrollArea orientation="horizontal" className="flex-1 min-w-0 pr-2">
           <PillTabs
             items={dockTabItems}
             activeId={isOpen ? activePanelId || '' : ''}
@@ -771,7 +775,7 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
             variant="dock"
             size="sm"
           />
-        </div>
+        </ScrollArea>
 
         {/* Right (Desktop only): File Status & Hotkey Hint */}
         <div className="hidden sm:flex items-center space-x-2.5 sm:space-x-3 text-[11px] font-mono shrink-0 pl-2">

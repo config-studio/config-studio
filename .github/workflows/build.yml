@@ -31,6 +31,9 @@ jobs:
         working-directory: web
         run: |
           npm ci
+          npm run typecheck
+          npm test
+          npm run test:security
           npm run build
 
       - name: Setup Go
@@ -39,6 +42,9 @@ jobs:
           go-version-file: 'go.mod'
           check-latest: true
           cache: true
+
+      - name: Run Go Tests
+        run: go test ./...
 
       - name: Compile Standalone Binaries (Linux & Windows)
         run: |

@@ -414,6 +414,21 @@ export interface PluginCommandResult {
   error?: string;
 }
 
+export interface ExecTarget {
+  mode: 'local' | 'ssh' | 'agent';
+  label: string;
+  hostId?: string;
+  agentUrl?: string;
+}
+
+export interface TargetExecOutput {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  durationMs?: number;
+  error?: string;
+}
+
 export interface SSHHost {
   id: string;
   name: string;

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { OutlineNode, OutlineNodeType, Settings } from '../types';
 import { translations } from '../utils/i18n';
+import { ScrollArea } from '@config-studio/ui';
 
 interface StructureOutlineProps {
   outline: OutlineNode[];
@@ -289,7 +290,7 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-2 custom-scrollbar">
+      <ScrollArea orientation="vertical" className="flex-1 min-h-0 p-2">
         {/* Match counter badge */}
         {searchQuery && (
           <div className="flex items-center justify-between text-[11px] px-2 py-1 mb-1.5 rounded-lg bg-black/5 dark:bg-white/5 border border-base-border/50">
@@ -331,7 +332,7 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
             ))}
           </div>
         )}
-      </div>
+      </ScrollArea>
 
       {/* Bottom Footer: Expand All / Collapse All buttons */}
       <div className="p-2 border-t border-base-border bg-base-surface flex items-center space-x-2 text-xs flex-shrink-0">

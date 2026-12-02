@@ -30,7 +30,7 @@ import {
   SSHHost,
 } from '../types';
 import { translations } from '../utils/i18n';
-import { SectionHeader, PillTabs, PillTabItem, ContextMenu } from '@config-studio/ui';
+import { SectionHeader, PillTabs, PillTabItem, ContextMenu, ScrollArea } from '@config-studio/ui';
 import { buildFileContextMenuItems } from './explorer/useFileContextMenu';
 import { contextMenuRegistry } from '../services/contextMenuRegistry';
 import { SftpSendModal } from './sftp/SftpSendModal';
@@ -550,8 +550,10 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
           </div>
 
       {/* Workspaces Multi-Root Tree */}
-      <div
-        className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar"
+      <ScrollArea
+        orientation="vertical"
+        className="flex-1 min-h-0 p-2"
+        contentClassName="space-y-1.5"
         onContextMenu={(e) => {
           e.preventDefault();
           const activeDir = itemsByRoot[selectedRootId]?.currentDir ?? currentDir;
@@ -721,7 +723,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
             <span>{t.addWorkspace || 'Добавить рабочую папку...'}</span>
           </button>
         )}
-      </div>
+      </ScrollArea>
 
       {/* Upload Dropzone at Bottom */}
       <div className="p-3 border-t border-base-border">

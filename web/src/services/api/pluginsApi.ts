@@ -3,10 +3,11 @@ import {
   PendingInstall,
   ProcessInfo,
   PluginCommandResult,
+  TargetExecOutput,
   PluginSource,
   CatalogItem,
 } from '../../types';
-import { webFetch, PreSaveGuardError, remoteEndpoint } from './client';
+import { webFetch, PreSaveGuardError, remoteEndpoint, parseTargetExecResponse } from './client';
 
 export const pluginsApi = {
   // Plugin APIs
@@ -156,6 +157,26 @@ export const pluginsApi = {
       throw new Error(err.error || 'Command execution failed');
     }
     return res.json();
+  },
+
+  async execRemotePluginCommand(
+    agentUrl: string,
+    pluginId: string,
+    command: string,
+    args: string[] = [],
+    cwd?: string,
+    confirmed: boolean = true
+  ): Promise<TargetExecOutput> {
+    const startedAt = Date.now();
+    const res = await webFetch('/api/remote-proxy/api/plugins/exec', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Remote-Target': agentUrl,
+      },
+      body: JSON.stringify({ pluginId, command, args, cwd, confirmed }),
+    });
+    return parseTargetExecResponse(res, startedAt);
   },
 
   async startPluginProcess(

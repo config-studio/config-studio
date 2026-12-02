@@ -11,7 +11,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { SSHHost } from '../../types';
-import { Dropdown, DropdownOption, Input, Checkbox, Button, Card } from '@config-studio/ui';
+import { Dropdown, DropdownOption, Input, Checkbox, Button, Card, ScrollArea } from '@config-studio/ui';
 
 export interface LogStreamLauncherProps {
   hosts: SSHHost[];
@@ -112,7 +112,11 @@ export const LogStreamLauncher: React.FC<LogStreamLauncherProps> = ({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto p-4 sm:p-6 bg-base flex flex-col max-w-4xl mx-auto select-none">
+    <ScrollArea
+      orientation="vertical"
+      className="h-full w-full bg-base select-none"
+      contentClassName="p-4 sm:p-6 flex flex-col max-w-4xl mx-auto"
+    >
       {/* Header */}
       <div className="flex items-center space-x-3 mb-6 pb-4 border-b border-base-border">
         <div className="p-2.5 rounded-xl bg-accent/15 border border-accent/30 text-accent shrink-0">
@@ -224,6 +228,6 @@ export const LogStreamLauncher: React.FC<LogStreamLauncherProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ScrollArea>
   );
 };
