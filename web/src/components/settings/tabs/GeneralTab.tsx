@@ -18,7 +18,7 @@ import { Settings, SystemUpdateInfo } from '../../../types';
 import { api } from '../../../services/api';
 import { LanguageMeta } from '../../../utils/i18n';
 import { PRESET_BASE_COLORS, PRESET_ACCENT_COLORS } from '../types';
-import { Input, Button, Card, Dropdown, DropdownOption, Badge } from '../../ui';
+import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock } from '../../ui';
 
 interface GeneralTabProps {
   settings: Settings;
@@ -444,10 +444,14 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         </div>
 
         {updateInfo?.releaseNotes && updateInfo.hasUpdate && (
-          <div className="mt-2 p-2.5 rounded-xl bg-gray-50 dark:bg-black/20 border border-base-border text-[11px] text-gray-400 max-h-24 overflow-y-auto custom-scrollbar">
-            <div className="font-semibold text-gray-300 mb-1">Что нового:</div>
-            <pre className="whitespace-pre-wrap font-sans text-xs">{updateInfo.releaseNotes}</pre>
-          </div>
+          <CodeBlock
+            title="Что нового:"
+            code={updateInfo.releaseNotes}
+            wrap
+            copyable={false}
+            maxHeight="6rem"
+            className="mt-2"
+          />
         )}
       </Card>
     </div>

@@ -17,7 +17,7 @@ import {
 import { AuditEvent } from '../../../types';
 import { api } from '../../../services/api';
 import { telemetry } from '../../../services/telemetry';
-import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast } from '../../ui';
+import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast, CodeBlock, Collapsible } from '../../ui';
 
 interface AuditTabProps {
   t: any;
@@ -376,27 +376,19 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
                 }
                 footer={
                   evt.details && Object.keys(evt.details).length > 0 ? (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedAuditId(isExpanded ? null : evt.id)}
-                        className="text-[10px] text-accent hover:underline flex items-center space-x-1 cursor-pointer"
-                      >
-                        <span>{isExpanded ? t.hideDetails : t.showDetails}</span>
-                      </button>
-
-                      {isExpanded && (
-                        <ScrollArea
-                          orientation="both"
-                          maxHeight="9rem"
-                          className="mt-1.5 rounded-lg bg-black/40 border border-base-border"
-                        >
-                          <pre className="p-2 text-[10px] font-mono text-gray-300">
-                            {JSON.stringify(evt.details, null, 2)}
-                          </pre>
-                        </ScrollArea>
-                      )}
-                    </div>
+                    <Collapsible
+                      variant="ghost"
+                      dense
+                      title={<span className="text-[11px] text-accent">{isExpanded ? t.hideDetails : t.showDetails}</span>}
+                      open={isExpanded}
+                      onOpenChange={(open) => setExpandedAuditId(open ? evt.id : null)}
+                    >
+                      <CodeBlock
+                        code={JSON.stringify(evt.details, null, 2)}
+                        language="json"
+                        maxHeight="9rem"
+                      />
+                    </Collapsible>
                   ) : undefined
                 }
               />

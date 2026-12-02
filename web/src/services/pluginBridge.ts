@@ -19,6 +19,16 @@ import {
   mountButton,
   mountCopyButton,
   mountFormField,
+  mountStatusBadge,
+  mountStatusDot,
+  mountPillTabs,
+  mountCallout,
+  mountEmptyState,
+  mountProgressBar,
+  mountStatCard,
+  mountFilterBar,
+  mountCodeBlock,
+  mountCollapsible,
 } from '../components/ui/vanillaControls';
 import {
   PluginItem,
@@ -665,6 +675,36 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
         },
         renderFormField: (container: HTMLElement, config?: any) => {
           return mountFormField(container, config);
+        },
+        renderStatusBadge: (container: HTMLElement, config: any) => {
+          return mountStatusBadge(container, config);
+        },
+        renderStatusDot: (container: HTMLElement, config?: any) => {
+          return mountStatusDot(container, config);
+        },
+        renderPillTabs: (container: HTMLElement, config: any) => {
+          return mountPillTabs(container, config);
+        },
+        renderCallout: (container: HTMLElement, config: any) => {
+          return mountCallout(container, config);
+        },
+        renderEmptyState: (container: HTMLElement, config?: any) => {
+          return mountEmptyState(container, config);
+        },
+        renderProgressBar: (container: HTMLElement, config: any) => {
+          return mountProgressBar(container, config);
+        },
+        renderStatCard: (container: HTMLElement, config: any) => {
+          return mountStatCard(container, config);
+        },
+        renderFilterBar: (container: HTMLElement, config?: any) => {
+          return mountFilterBar(container, config);
+        },
+        renderCodeBlock: (container: HTMLElement, config: any) => {
+          return mountCodeBlock(container, config);
+        },
+        renderCollapsible: (container: HTMLElement, config: any) => {
+          return mountCollapsible(container, config);
         },
       },
       sysinfo: {

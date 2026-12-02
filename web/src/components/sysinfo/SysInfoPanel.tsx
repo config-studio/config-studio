@@ -9,7 +9,8 @@ import {
   CheckCircle2,
   RefreshCw,
 } from 'lucide-react';
-import { SysInfoState, formatBytes, formatUptime, getLoadStatus } from '../../services/sysinfo';
+import { SysInfoState, formatBytes, formatUptime } from '../../services/sysinfo';
+import { Callout, StatCard, StatGrid } from '../ui';
 import { translations } from '../../utils/i18n';
 
 interface SysInfoPanelProps {
@@ -24,25 +25,10 @@ export const SysInfoPanel: React.FC<SysInfoPanelProps> = ({
   state,
   onRefresh,
   language = 'ru',
-  accentColor = '#00d2b4',
   showHeader = false,
 }) => {
   const t = (translations as any)[language] || translations.ru;
   const { metrics, loading, error, activeNodeName } = state;
-
-  const getBarColor = (pct: number) => {
-    const status = getLoadStatus(pct);
-    if (status === 'critical') return 'bg-rose-500';
-    if (status === 'warning') return 'bg-amber-400';
-    return 'bg-emerald-500';
-  };
-
-  const getTextColor = (pct: number) => {
-    const status = getLoadStatus(pct);
-    if (status === 'critical') return 'text-rose-400';
-    if (status === 'warning') return 'text-amber-400';
-    return 'text-emerald-400';
-  };
 
   return (
     <div className="space-y-3.5 max-w-4xl mx-auto text-xs text-[var(--text-primary)]">
@@ -74,73 +60,41 @@ export const SysInfoPanel: React.FC<SysInfoPanelProps> = ({
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start space-x-2 text-rose-900 dark:text-rose-200 text-xs">
-          <AlertTriangle size={15} className="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
-          <div>
-            <p className="font-semibold">{t.sysinfoOffline || 'Узел недоступен'}</p>
-            <p className="text-[11px] opacity-90 mt-0.5">{error}</p>
-          </div>
-        </div>
+        <Callout
+          variant="error"
+          title={t.sysinfoOffline || 'Узел недоступен'}
+          icon={<AlertTriangle size={15} />}
+        >
+          {error}
+        </Callout>
       )}
 
       {metrics ? (
         <>
           {/* Top Row: CPU & RAM Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* CPU Card */}
-            <div className="p-3.5 rounded-xl bg-base-surface/80 border border-base-border space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center space-x-1.5 text-[var(--text-muted)]">
-                  <Cpu size={14} className="text-blue-500 dark:text-blue-400" />
-                  <span>{t.sysinfoCpu || 'ЦП (CPU)'}</span>
-                </span>
-                <span className={`font-mono font-bold ${getTextColor(metrics.cpuPercent ?? 0)}`}>
-                  {(metrics.cpuPercent ?? 0).toFixed(1)}%
-                </span>
-              </div>
-              {/* Progress bar */}
-              <div className="h-1.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${getBarColor(metrics.cpuPercent ?? 0)}`}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics.cpuPercent ?? 0))}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono pt-0.5">
-                <span>Load Avg (1m, 5m, 15m):</span>
-                <span className="text-[var(--text-secondary)] font-medium">
-                  {(metrics.loadAvg || []).map((l) => (l ?? 0).toFixed(2)).join(', ') || 'N/A'}
-                </span>
-              </div>
-            </div>
+          <StatGrid cols={2}>
+            <StatCard
+              icon={<Cpu size={14} className="text-blue-500 dark:text-blue-400" />}
+              label={t.sysinfoCpu || 'ЦП (CPU)'}
+              value={`${(metrics.cpuPercent ?? 0).toFixed(1)}%`}
+              progress={metrics.cpuPercent ?? 0}
+              metaLeft="Load Avg (1m, 5m, 15m):"
+              metaRight={(metrics.loadAvg || []).map((l) => (l ?? 0).toFixed(2)).join(', ') || 'N/A'}
+            />
 
-            {/* RAM Card */}
-            <div className="p-3.5 rounded-xl bg-base-surface/80 border border-base-border space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center space-x-1.5 text-[var(--text-muted)]">
-                  <Layers size={14} className="text-purple-500 dark:text-purple-400" />
-                  <span>{t.sysinfoRam || 'ОЗУ (RAM)'}</span>
-                </span>
-                <span className={`font-mono font-bold ${getTextColor(metrics.memory?.usedPercent ?? 0)}`}>
-                  {(metrics.memory?.usedPercent ?? 0).toFixed(1)}%
-                </span>
-              </div>
-              {/* Progress bar */}
-              <div className="h-1.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${getBarColor(metrics.memory?.usedPercent ?? 0)}`}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics.memory?.usedPercent ?? 0))}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono pt-0.5">
-                <span>
-                  {formatBytes(metrics.memory?.usedBytes ?? 0)} / {formatBytes(metrics.memory?.totalBytes ?? 0)}
-                </span>
-                <span className="text-emerald-500 font-medium">
+            <StatCard
+              icon={<Layers size={14} className="text-purple-500 dark:text-purple-400" />}
+              label={t.sysinfoRam || 'ОЗУ (RAM)'}
+              value={`${(metrics.memory?.usedPercent ?? 0).toFixed(1)}%`}
+              progress={metrics.memory?.usedPercent ?? 0}
+              metaLeft={`${formatBytes(metrics.memory?.usedBytes ?? 0)} / ${formatBytes(metrics.memory?.totalBytes ?? 0)}`}
+              metaRight={
+                <span className="text-emerald-500">
                   {formatBytes(metrics.memory?.availableBytes ?? 0)} {t.sysinfoFree || 'free'}
                 </span>
-              </div>
-            </div>
-          </div>
+              }
+            />
+          </StatGrid>
 
           {/* Uptime Banner */}
           <div className="p-3 rounded-xl bg-base-surface/80 border border-base-border flex items-center justify-between text-xs">
@@ -166,33 +120,19 @@ export const SysInfoPanel: React.FC<SysInfoPanelProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <StatGrid cols={2}>
               {(metrics.disks || []).map((d, idx) => (
-                <div
+                <StatCard
                   key={d.mountPoint || idx}
-                  className="p-3 rounded-xl bg-base-surface/80 border border-base-border space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="font-bold text-[var(--text-primary)]">{d.mountPoint}</span>
-                    <span className={`font-semibold ${getTextColor(d.usedPercent ?? 0)}`}>
-                      {(d.usedPercent ?? 0).toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${getBarColor(d.usedPercent ?? 0)}`}
-                      style={{ width: `${Math.min(100, Math.max(0, d.usedPercent ?? 0))}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
-                    <span>{formatBytes(d.usedBytes)} {t.sysinfoUsed || 'used'}</span>
-                    <span className="text-[var(--text-secondary)] font-medium">
-                      {formatBytes(d.availableBytes)} {t.sysinfoFree || 'free'} / {formatBytes(d.totalBytes)}
-                    </span>
-                  </div>
-                </div>
+                  dense
+                  label={<span className="font-bold text-[var(--text-primary)] font-mono">{d.mountPoint}</span>}
+                  value={`${(d.usedPercent ?? 0).toFixed(1)}%`}
+                  progress={d.usedPercent ?? 0}
+                  metaLeft={`${formatBytes(d.usedBytes)} ${t.sysinfoUsed || 'used'}`}
+                  metaRight={`${formatBytes(d.availableBytes)} ${t.sysinfoFree || 'free'} / ${formatBytes(d.totalBytes)}`}
+                />
               ))}
-            </div>
+            </StatGrid>
           </div>
         </>
       ) : (

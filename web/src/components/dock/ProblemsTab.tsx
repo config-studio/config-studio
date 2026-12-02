@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { GuardValidationResult } from '../../types';
-import { Badge, EmptyState, List, ListItem, ScrollArea } from '../ui';
+import { Badge, EmptyState, List, ListItem, CodeBlock } from '../ui';
 
 export interface ProblemsTabProps {
   guardResult: GuardValidationResult | null;
@@ -56,32 +56,15 @@ export const ProblemsTab: React.FC<ProblemsTabProps> = ({
             }
             footer={
               iss.snippet ? (
-                <ScrollArea
-                  orientation="horizontal"
-                  className={`rounded-lg border shadow-2xs ${
-                    iss.severity === 'critical'
-                      ? 'bg-white/95 text-slate-800 border-rose-200/80 dark:bg-black/50 dark:text-slate-200 dark:border-rose-900/40'
-                      : 'bg-white/95 text-slate-800 border-amber-200/80 dark:bg-black/50 dark:text-slate-200 dark:border-amber-900/40'
-                  }`}
-                >
-                  <pre className="text-[11px] font-mono leading-relaxed p-2.5 select-text">
-                    {iss.snippet.split('\n').map((line, lIdx) => {
-                      const isTarget = line.startsWith('>');
-                      return (
-                        <div
-                          key={lIdx}
-                          className={
-                            isTarget
-                              ? 'bg-rose-500/15 text-rose-900 dark:text-rose-200 font-bold px-1.5 py-0.5 rounded -mx-1 border-l-2 border-rose-500'
-                              : 'text-slate-600 dark:text-gray-400'
-                          }
-                        >
-                          {line}
-                        </div>
-                      );
-                    })}
-                  </pre>
-                </ScrollArea>
+                <div onClick={(e) => e.stopPropagation()}>
+                  <CodeBlock
+                    code={iss.snippet}
+                    highlightPrefix=">"
+                    variant={iss.severity === 'critical' ? 'error' : 'warning'}
+                    copyable={false}
+                    maxHeight="11rem"
+                  />
+                </div>
               ) : undefined
             }
           />

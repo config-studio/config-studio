@@ -36,3 +36,8 @@ export * from './clipboard';
 export * from './CopyButton';
 export * from './FormField';
 export * from './PromptModal';
+export * from './ProgressBar';
+export * from './StatCard';
+export * from './FilterBar';
+export * from './CodeBlock';
+export * from './Collapsible';

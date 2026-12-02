@@ -370,6 +370,25 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>📊 Детали релиза v2.3.17: @config-studio/ui Wave 2 — ProgressBar, StatCard, FilterBar, CodeBlock, Collapsible & Display SDK</b></summary>
+
+- [x] **Новые React-примитивы (`@config-studio/ui`)**:
+  - [x] `ProgressBar` — линейный индикатор загрузки с автоматическими порогами (`warnThreshold`, `criticalThreshold`) и явными вариантами.
+  - [x] `StatCard` / `StatGrid` — компактные карточки метрик/KPI со статусным тоном, `ProgressBar`, подписью и строкой метаданных.
+  - [x] `FilterBar` — композитный тулбар фильтрации (`SearchInput` + `PillTabs` + счётчик + правые действия).
+  - [x] `CodeBlock` — статичный блок кода/вывода на базе `ScrollArea` с `CopyButton`, номерами строк и подсветкой строк.
+  - [x] `Collapsible` — контролируемая и локальная сворачиваемая секция.
+- [x] **Vanilla SDK (`window.ConfigStudio.ui`)**:
+  - [x] Проброшены отображающие примитивы и метрики: `renderStatusBadge`, `renderStatusDot`, `renderPillTabs`, `renderCallout`, `renderEmptyState`, `renderProgressBar`, `renderStatCard`, `renderFilterBar`, `renderCodeBlock`, `renderCollapsible`.
+- [x] **Миграция ядра `config-studio`**:
+  - [x] `SysInfoPanel.tsx` и `SysInfoModal.tsx` переведены на `StatGrid`, `StatCard`, `ProgressBar` и `Callout` (устранено ~180 строк дублирующегося кода в `SysInfoModal`).
+  - [x] `<pre>`-блоки и раскрывающиеся детали (`PreSaveGuardModal.tsx`, `ProblemsTab.tsx`, `AuditTab.tsx`, `ErrorBoundary.tsx`, `GeneralTab.tsx`) переведены на `CodeBlock` и `Collapsible`.
+- [x] **Синхронизация документации и витрины**:
+  - [x] Обновлены `config-studio-plugin-docs/types/config-studio.d.ts`, `docs/03-javascript-api.md` и секции 26–30 в `config-studio-plugins/ui.html`.
+
+</details>
+
+<details>
 <summary><b>🎨 Детали релиза v2.3.16: @config-studio/ui Wave 1 — PromptModal, CopyButton, FormField, Vanilla Form/Dialog SDK</b></summary>
 
 - [x] **Новые React-примитивы (`@config-studio/ui`)**:

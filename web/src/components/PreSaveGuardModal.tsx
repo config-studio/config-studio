@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShieldAlert, AlertTriangle, ArrowLeft, Save, Code } from 'lucide-react';
 import { GuardIssue } from '../types';
-import { Modal, Button, Badge, StatusDot, Callout } from './ui';
+import { Modal, Button, Badge, StatusDot, Callout, CodeBlock } from './ui';
 
 interface PreSaveGuardModalProps {
   isOpen: boolean;
@@ -78,28 +78,14 @@ export const PreSaveGuardModal: React.FC<PreSaveGuardModalProps> = ({
 
         {/* Snippet preview */}
         {issue.snippet && (
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-              Контекст в коде
-            </label>
-            <pre className="bg-white/90 dark:bg-black/50 border border-rose-200 dark:border-rose-900/40 rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 overflow-x-auto leading-relaxed shadow-2xs">
-              {issue.snippet.split('\n').map((line, idx) => {
-                const isTarget = line.startsWith('>');
-                return (
-                  <div
-                    key={idx}
-                    className={
-                      isTarget
-                        ? 'bg-rose-500/15 text-rose-900 dark:text-rose-200 font-bold px-1.5 py-0.5 rounded -mx-1 border-l-2 border-rose-500'
-                        : 'text-slate-600 dark:text-gray-400'
-                    }
-                  >
-                    {line}
-                  </div>
-                );
-              })}
-            </pre>
-          </div>
+          <CodeBlock
+            title="Контекст в коде"
+            code={issue.snippet}
+            highlightPrefix=">"
+            variant="error"
+            copyable={false}
+            maxHeight="14rem"
+          />
         )}
 
         <div className="text-[11px] text-[var(--text-secondary)] bg-black/5 dark:bg-black/25 p-3 rounded-xl border border-base-border flex items-center gap-2">

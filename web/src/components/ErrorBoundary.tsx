@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, Copy, Check, Download, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { telemetry } from '../services/telemetry';
+import { CodeBlock, Collapsible } from './ui';
 
 interface Props {
   children: ReactNode;
@@ -115,20 +116,15 @@ export class ErrorBoundary extends Component<Props, State> {
             {/* Collapsible Stack Trace */}
             {stack && (
               <div className="text-left border-t border-gray-800/80 pt-3">
-                <button
-                  type="button"
-                  onClick={() => this.setState((s) => ({ showDetails: !s.showDetails }))}
-                  className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 hover:text-gray-200 transition"
+                <Collapsible
+                  variant="ghost"
+                  dense
+                  title={this.state.showDetails ? 'Скрыть технические подробности' : 'Показать стек вызовов'}
+                  open={this.state.showDetails}
+                  onOpenChange={(open) => this.setState({ showDetails: open })}
                 >
-                  {this.state.showDetails ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                  <span>{this.state.showDetails ? 'Скрыть технические подробности' : 'Показать стек вызовов'}</span>
-                </button>
-
-                {this.state.showDetails && (
-                  <pre className="mt-2 p-2.5 rounded-lg bg-black/60 border border-gray-800 text-[10px] text-gray-400 font-mono overflow-auto max-h-40 leading-relaxed whitespace-pre-wrap break-all">
-                    {stack}
-                  </pre>
-                )}
+                  <CodeBlock code={stack} wrap maxHeight="10rem" />
+                </Collapsible>
               </div>
             )}
 
