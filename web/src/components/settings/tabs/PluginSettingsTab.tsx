@@ -25,6 +25,9 @@ import {
   SearchInput,
   EmptyState,
   SectionHeader,
+  List,
+  ListItem,
+  ScrollArea,
 } from '../../ui';
 
 interface PluginSettingsTabProps {
@@ -159,78 +162,63 @@ export const PluginSettingsTab: React.FC<PluginSettingsTabProps> = ({
         </div>
 
         {/* Plugin Stack with smooth scroll */}
-        <div className="p-2 space-y-1 overflow-y-auto flex-1 custom-scrollbar">
-          {isLoading && plugins.length === 0 ? (
-            <EmptyState loading={true} loadingText="Загрузка..." bordered={false} className="py-8" />
-          ) : filteredPlugins.length === 0 ? (
-            <EmptyState
-              description={searchQuery ? 'Плагины не найдены' : t.pluginSettingsNoPlugins}
-              bordered={false}
-              className="py-8"
-            />
-          ) : (
-            filteredPlugins.map((p) => {
+        <ScrollArea className="flex-1 min-h-0" contentClassName="p-2">
+          <List
+            variant="cards"
+            dense
+            loading={isLoading && plugins.length === 0}
+            loadingText="Загрузка..."
+            isEmpty={filteredPlugins.length === 0}
+            emptyDescription={searchQuery ? 'Плагины не найдены' : t.pluginSettingsNoPlugins}
+          >
+            {filteredPlugins.map((p) => {
               const isSelected = selectedPluginId === p.id;
               const hasConfig = p.settings && p.settings.length > 0;
               const hasCustom = !!pluginManager.getPluginSettingsRenderer(p.id);
 
               return (
-                <button
+                <ListItem
                   key={p.id}
-                  type="button"
+                  dense
+                  interactive
+                  active={isSelected}
                   onClick={() => setSelectedPluginId(p.id)}
-                  style={{
-                    backgroundColor: isSelected ? `${accentColor}20` : undefined,
-                    borderColor: isSelected ? `${accentColor}60` : 'transparent',
-                  }}
-                  className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center space-x-2.5 group cursor-pointer ${
-                    isSelected
-                      ? 'shadow-xs font-medium'
-                      : 'hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300'
-                  }`}
-                >
-                  {/* Status dot */}
-                  <StatusDot
-                    status={p.enabled ? 'online' : 'neutral'}
-                    size="sm"
-                    title={p.enabled ? 'Включен' : 'Отключен'}
-                  />
-
-                  {/* Icon */}
-                  <div
-                    className="p-1 rounded-lg shrink-0 transition"
-                    style={{
-                      color: isSelected ? accentColor : undefined,
-                      backgroundColor: isSelected ? `${accentColor}25` : undefined,
-                    }}
-                  >
-                    <Package size={14} className={isSelected ? '' : 'text-gray-400 group-hover:text-gray-200'} />
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="text-xs truncate font-semibold"
-                        style={{ color: isSelected ? accentColor : undefined }}
+                  leading={
+                    <div className="flex items-center space-x-2">
+                      <StatusDot
+                        status={p.enabled ? 'online' : 'neutral'}
+                        size="sm"
+                        title={p.enabled ? 'Включен' : 'Отключен'}
+                      />
+                      <div
+                        className="p-1 rounded-lg shrink-0 transition"
+                        style={{
+                          color: isSelected ? accentColor : undefined,
+                          backgroundColor: isSelected ? `${accentColor}25` : undefined,
+                        }}
                       >
-                        {getPluginName(p, language)}
-                      </span>
+                        <Package size={14} className={isSelected ? '' : 'text-gray-400'} />
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-1.5 text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                      <span className="font-mono">v{p.version}</span>
-                      {(hasConfig || hasCustom) && (
-                        <Badge variant="accent" size="sm">
-                          Настройки
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </button>
+                  }
+                  title={
+                    <span style={{ color: isSelected ? accentColor : undefined }}>
+                      {getPluginName(p, language)}
+                    </span>
+                  }
+                  subtitle={<span className="font-mono text-[10px]">v{p.version}</span>}
+                  badges={
+                    (hasConfig || hasCustom) ? (
+                      <Badge variant="accent" size="sm">
+                        Настройки
+                      </Badge>
+                    ) : undefined
+                  }
+                />
               );
-            })
-          )}
-        </div>
+            })}
+          </List>
+        </ScrollArea>
       </div>
 
       {/* Right Column: Settings Content for Selected Plugin */}

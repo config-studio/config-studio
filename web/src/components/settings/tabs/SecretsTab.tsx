@@ -28,6 +28,9 @@ import {
   EmptyState,
   SearchInput,
   ConfirmModal,
+  List,
+  ListSection,
+  ScrollArea,
   SectionHeader,
   PillTabs,
   PillTabItem,
@@ -406,7 +409,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
   };
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea className="flex-1 min-h-0" contentClassName="p-6 space-y-6">
       {/* Header info banner */}
       <Card className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-4">
@@ -600,15 +603,13 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
         ) : groupedSections ? (
           <div className="space-y-5">
             {groupedSections.map((group) => (
-              <div key={group.category} className="space-y-2.5">
-                <div className="flex items-center space-x-2 px-1 text-xs font-semibold text-gray-400">
-                  <span className="shrink-0">{group.icon}</span>
-                  <span>{group.label}</span>
-                  <Badge variant="neutral" size="xs">
-                    {group.items.length}
-                  </Badge>
-                </div>
-                <div className="space-y-2.5">
+              <ListSection
+                key={group.category}
+                icon={group.icon}
+                title={group.label}
+                count={group.items.length}
+              >
+                <List variant="cards">
                   {group.items.map((item) => (
                     <SecretCard
                       key={item.id}
@@ -626,12 +627,12 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                       onDelete={handleDeleteSecret}
                     />
                   ))}
-                </div>
-              </div>
+                </List>
+              </ListSection>
             ))}
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <List variant="cards">
             {filteredSecrets.map((item) => (
               <SecretCard
                 key={item.id}
@@ -649,7 +650,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                 onDelete={handleDeleteSecret}
               />
             ))}
-          </div>
+          </List>
         )}
       </div>
 
@@ -763,6 +764,6 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
         keyPair={generatedSSHKey}
         onSavedToVault={loadSecrets}
       />
-    </div>
+    </ScrollArea>
   );
 };

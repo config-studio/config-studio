@@ -17,7 +17,7 @@ import {
 import { AuditEvent } from '../../../types';
 import { api } from '../../../services/api';
 import { telemetry } from '../../../services/telemetry';
-import { ScrollArea, Card, Input, Button, Badge } from '../../ui';
+import { ScrollArea, Card, Input, Button, Badge, List, ListItem } from '../../ui';
 
 interface AuditTabProps {
   t: any;
@@ -88,7 +88,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
   };
 
   return (
-    <div className="p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea className="flex-1 min-h-0" contentClassName="p-6 space-y-4">
       {/* Header Info */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-base-border">
         <div>
@@ -318,7 +318,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
           </p>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <List variant="cards">
           {auditEvents.map((evt) => {
             const isExpanded = expandedAuditId === evt.id;
             const dateStr = new Date(evt.timestamp).toLocaleString();
@@ -342,74 +342,68 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
             const isDuplicateTag =
               Boolean(evt.category && evt.severity && evt.category.toLowerCase() === evt.severity.toLowerCase());
 
+            const tone = isCritical || evt.severity === 'error' ? 'error' : isWarn ? 'warning' : 'default';
+
             return (
-              <Card
+              <ListItem
                 key={evt.id}
-                className={`p-3 transition ${
-                  isCritical || evt.severity === 'error'
-                    ? 'bg-red-500/5 border-red-500/30'
-                    : isWarn
-                    ? 'bg-amber-500/5 border-amber-500/30'
-                    : 'bg-black/10 dark:bg-black/25 hover:border-gray-500/30'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                    {/* Category badge (omitted when identical to severity to prevent duplicate [ERROR][ERROR]) */}
+                tone={tone}
+                title={
+                  <span className="font-mono text-xs">{evt.target}</span>
+                }
+                badges={
+                  <>
                     {!isDuplicateTag && (
                       <Badge variant={catVariant} size="sm" className="uppercase font-bold tracking-wider">
                         {evt.category || 'user'}
                       </Badge>
                     )}
-
-                    {/* Severity badge */}
                     <Badge variant={sevVariant} size="sm" className="uppercase font-bold tracking-wider">
                       {evt.severity}
                     </Badge>
-
-                    {/* Action badge */}
                     <Badge variant="neutral" size="sm" className="font-mono font-medium">
                       {evt.action}
                     </Badge>
-
-                    {/* Target */}
-                    <span className="text-xs font-semibold text-gray-900 dark:text-gray-100 font-mono">
-                      {evt.target}
-                    </span>
-                  </div>
-
-                  {/* Timestamp & User */}
+                  </>
+                }
+                actions={
                   <div className="text-right shrink-0 text-[10px] text-gray-600 dark:text-gray-400">
                     <div>{dateStr}</div>
                     <div className="text-gray-500 dark:text-gray-400 font-mono">
                       {evt.user} {evt.source ? `[${evt.source}]` : ''} {evt.ip ? `(${evt.ip})` : ''}
                     </div>
                   </div>
-                </div>
+                }
+                footer={
+                  evt.details && Object.keys(evt.details).length > 0 ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAuditId(isExpanded ? null : evt.id)}
+                        className="text-[10px] text-accent hover:underline flex items-center space-x-1 cursor-pointer"
+                      >
+                        <span>{isExpanded ? t.hideDetails : t.showDetails}</span>
+                      </button>
 
-                {/* Details toggler */}
-                {evt.details && Object.keys(evt.details).length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-base-border/50">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedAuditId(isExpanded ? null : evt.id)}
-                      className="text-[10px] text-accent hover:underline flex items-center space-x-1 cursor-pointer"
-                    >
-                      <span>{isExpanded ? t.hideDetails : t.showDetails}</span>
-                    </button>
-
-                    {isExpanded && (
-                      <pre className="mt-1.5 p-2 rounded-lg bg-black/40 border border-base-border text-[10px] font-mono text-gray-300 overflow-x-auto max-h-36 custom-scrollbar">
-                        {JSON.stringify(evt.details, null, 2)}
-                      </pre>
-                    )}
-                  </div>
-                )}
-              </Card>
+                      {isExpanded && (
+                        <ScrollArea
+                          orientation="both"
+                          maxHeight="9rem"
+                          className="mt-1.5 rounded-lg bg-black/40 border border-base-border"
+                        >
+                          <pre className="p-2 text-[10px] font-mono text-gray-300">
+                            {JSON.stringify(evt.details, null, 2)}
+                          </pre>
+                        </ScrollArea>
+                      )}
+                    </div>
+                  ) : undefined
+                }
+              />
             );
           })}
-        </div>
+        </List>
       )}
-    </div>
+    </ScrollArea>
   );
 };

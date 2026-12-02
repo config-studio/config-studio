@@ -33,6 +33,9 @@ import {
   Dropzone,
   Callout,
   IconButton,
+  List,
+  ListItem,
+  ScrollArea,
 } from '../../ui';
 
 interface PluginsTabProps {
@@ -305,7 +308,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
   };
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+    <ScrollArea className="flex-1 min-h-0" contentClassName="p-6 space-y-6">
       {/* Installed Plugins List */}
       <div>
         <SectionHeader
@@ -324,19 +327,18 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
           className="mb-3"
         />
 
-        {pluginsList.length === 0 ? (
-          <EmptyState
-            icon={<Package className="w-8 h-8" />}
-            title={t.noInstalledPlugins}
-            description={t.installHelpNote}
-          />
-        ) : (
-          <div className="space-y-2.5">
-            {pluginsList.map((p) => (
-              <Card
-                key={p.id}
-                className="p-3.5 flex items-start justify-between gap-3 hover:border-gray-500/30 transition"
-              >
+        <List
+          variant="cards"
+          isEmpty={pluginsList.length === 0}
+          emptyIcon={<Package className="w-8 h-8" />}
+          emptyTitle={t.noInstalledPlugins}
+          emptyDescription={t.installHelpNote}
+        >
+          {pluginsList.map((p) => (
+            <Card
+              key={p.id}
+              className="p-3.5 flex items-start justify-between gap-3 hover:border-gray-500/30 transition"
+            >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-xs text-gray-900 dark:text-white">
@@ -516,8 +518,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
                 </div>
               </Card>
             ))}
-          </div>
-        )}
+        </List>
       </div>
 
       {/* Official & Remote Plugins Catalog */}
@@ -538,91 +539,76 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
           }
         />
 
-        {catalogItems.length === 0 ? (
-          <EmptyState
-            loading={isLoadingCatalog}
-            loadingText={t.catalogLoading}
-            title={!isLoadingCatalog ? t.catalogEmpty : undefined}
-            bordered={false}
-          />
-        ) : (
-          <div className="space-y-2">
-            {catalogItems.map((catItem) => {
-              const isInstalled = pluginsList.some((p) => p.id === catItem.id);
-              const isInstallingThis = installingCatalogId === catItem.id;
+        <List
+          variant="cards"
+          loading={isLoadingCatalog}
+          loadingText={t.catalogLoading}
+          isEmpty={catalogItems.length === 0}
+          emptyTitle={t.catalogEmpty}
+        >
+          {catalogItems.map((catItem) => {
+            const isInstalled = pluginsList.some((p) => p.id === catItem.id);
+            const isInstallingThis = installingCatalogId === catItem.id;
+            const installed = isInstalled ? pluginsList.find((p) => p.id === catItem.id) : undefined;
+            const hasUpdate = Boolean(installed && semverCompare(catItem.version, installed.version) > 0);
 
-              return (
-                <div
-                  key={catItem.id}
-                  className="p-3 rounded-xl border border-base-border bg-black/10 flex items-center justify-between gap-3"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-xs text-gray-900 dark:text-white">
-                        {catItem.name}
-                      </span>
-                      <Badge variant="neutral" size="sm">
-                        v{catItem.version}
+            return (
+              <ListItem
+                key={catItem.id}
+                title={catItem.name}
+                subtitle={catItem.description}
+                badges={
+                  <>
+                    <Badge variant="neutral" size="sm">
+                      v{catItem.version}
+                    </Badge>
+                    {catItem.official && (
+                      <Badge variant="info" size="sm">
+                        {t.catalogOfficialBadge}
                       </Badge>
-                      {catItem.official && (
-                        <Badge variant="info" size="sm">
-                          {t.catalogOfficialBadge}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-gray-400 mt-0.5 truncate">
-                      {catItem.description}
-                    </p>
-                  </div>
-
-                  <div>
-                    {isInstalled ? (
-                      (() => {
-                        const installed = pluginsList.find((p) => p.id === catItem.id);
-                        const hasUpdate = installed && semverCompare(catItem.version, installed.version) > 0;
-                        if (hasUpdate) {
-                          return (
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              className="h-7 px-2.5 text-xs gap-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white border-0 shadow-sm leading-none whitespace-nowrap"
-                              onClick={() => handleInspectCatalogItem(catItem)}
-                              disabled={isInstallingThis || isInstalling}
-                              loading={isInstallingThis}
-                              icon={<RefreshCw size={12} className={`shrink-0 ${isInstallingThis ? 'animate-spin' : ''}`} />}
-                            >
-                              {isInstallingThis
-                                ? t.installing
-                                : language === 'en'
-                                ? `Update to v${catItem.version}`
-                                : `Обновить до v${catItem.version}`}
-                            </Button>
-                          );
-                        }
-                        return (
-                          <Badge variant="success" size="sm" icon={<CheckCircle2 size={13} />}>
-                            {t.catalogInstalled}
-                          </Badge>
-                        );
-                      })()
-                    ) : (
+                    )}
+                  </>
+                }
+                actions={
+                  isInstalled ? (
+                    hasUpdate ? (
                       <Button
                         variant="primary"
                         size="sm"
+                        className="h-7 px-2.5 text-xs gap-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white border-0 shadow-sm leading-none whitespace-nowrap"
                         onClick={() => handleInspectCatalogItem(catItem)}
                         disabled={isInstallingThis || isInstalling}
                         loading={isInstallingThis}
-                        icon={<Download size={13} />}
+                        icon={<RefreshCw size={12} className={`shrink-0 ${isInstallingThis ? 'animate-spin' : ''}`} />}
                       >
-                        {isInstallingThis ? t.installing : t.installCatalogBtn}
+                        {isInstallingThis
+                          ? t.installing
+                          : language === 'en'
+                          ? `Update to v${catItem.version}`
+                          : `Обновить до v${catItem.version}`}
                       </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    ) : (
+                      <Badge variant="success" size="sm" icon={<CheckCircle2 size={13} />}>
+                        {t.catalogInstalled}
+                      </Badge>
+                    )
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleInspectCatalogItem(catItem)}
+                      disabled={isInstallingThis || isInstalling}
+                      loading={isInstallingThis}
+                      icon={<Download size={13} />}
+                    >
+                      {isInstallingThis ? t.installing : t.installCatalogBtn}
+                    </Button>
+                  )
+                }
+              />
+            );
+          })}
+        </List>
       </Card>
 
       {/* Install New Plugin Section (Zip vs URL) */}
@@ -730,6 +716,6 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
         variant="danger"
         loading={isDeletingPlugin}
       />
-    </div>
+    </ScrollArea>
   );
 };

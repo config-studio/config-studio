@@ -14,7 +14,7 @@ import {
 import { SSHHost, SFTPFileInfo } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
 import { api } from '../../services/api';
-import { Dropdown, DropdownOption, Modal, Button, Input, StatusBadge, Card } from '@config-studio/ui';
+import { Dropdown, DropdownOption, Modal, Button, Input, StatusBadge, Card, List, ListItem } from '@config-studio/ui';
 
 interface SftpSendModalProps {
   filePath: string;
@@ -280,28 +280,29 @@ export const SftpSendModal: React.FC<SftpSendModalProps> = ({
                 .. Наверх
               </Button>
             </div>
-            <div className="flex-1 overflow-y-auto space-y-1 custom-scrollbar">
-              {pickerLoading ? (
-                <div className="flex items-center justify-center p-4 text-xs text-[var(--text-muted)]">
-                  <RefreshCw size={13} className="animate-spin mr-2" /> Загрузка каталогов...
-                </div>
-              ) : pickerEntries.length === 0 ? (
-                <div className="text-xs text-[var(--text-muted)] italic p-2 text-center">
-                  Вложенных подкаталогов нет
-                </div>
-              ) : (
-                pickerEntries.map((e) => (
-                  <div
+            <div className="flex-1 min-h-0">
+              <List
+                variant="rows"
+                dense
+                bordered={false}
+                fillHeight
+                loading={pickerLoading}
+                loadingText="Загрузка каталогов..."
+                isEmpty={pickerEntries.length === 0}
+                emptyTitle="Вложенных подкаталогов нет"
+              >
+                {pickerEntries.map((e) => (
+                  <ListItem
                     key={e.path}
+                    dense
+                    interactive
                     onClick={() => handleSelectDirectory(e.path)}
-                    className="flex items-center space-x-2 px-2 py-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
-                  >
-                    <Folder size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                    <span className="truncate flex-1 font-mono">{e.name}</span>
-                    <ChevronRight size={11} className="text-gray-400" />
-                  </div>
-                ))
-              )}
+                    leading={<Folder size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />}
+                    title={<span className="font-mono">{e.name}</span>}
+                    actions={<ChevronRight size={11} className="text-gray-400" />}
+                  />
+                ))}
+              </List>
             </div>
           </div>
         )}

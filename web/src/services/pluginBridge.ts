@@ -9,6 +9,8 @@ import {
   mountToggle,
   mountScrollArea,
   mountModal,
+  mountTable,
+  mountList,
 } from '../components/ui/vanillaControls';
 import {
   PluginItem,
@@ -629,6 +631,12 @@ export function setupGlobalAPI(mgr: PluginLoader): void {
         },
         renderModal: (config: any) => {
           return mountModal(config);
+        },
+        renderTable: (container: HTMLElement, config: any) => {
+          return mountTable(container, config);
+        },
+        renderList: (container: HTMLElement, config: any) => {
+          return mountList(container, config);
         },
       },
       sysinfo: {

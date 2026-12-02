@@ -15,7 +15,7 @@ import {
   Edit2,
   FileCode,
 } from 'lucide-react';
-import { Modal, ContextMenu, ContextMenuItem } from '../ui';
+import { Modal, ContextMenu, ContextMenuItem, Table, TableColumn } from '../ui';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
 import { SSHHost, Settings, WorkspaceRoot, SFTPFileInfo } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
@@ -680,6 +680,128 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
     }
   };
 
+  const renderSftpPaneTable = (
+    pane: 'left' | 'right',
+    entries: FileEntry[],
+    filterValue: string,
+    path: string,
+    hostId: string,
+    selectedName: string | null,
+    isLoading: boolean,
+    onSelect: (name: string) => void,
+    loadDir: (nextPath: string, nextHostId: string) => void
+  ) => {
+    const filtered = entries.filter(
+      (e) => !filterValue || e.name.toLowerCase().includes(filterValue.toLowerCase())
+    );
+
+    const columns: TableColumn<FileEntry>[] = [
+      {
+        key: 'name',
+        label: 'Имя',
+        sortable: true,
+        sortValue: (row) => `${row.isDir ? '0' : '1'}_${row.name}`,
+        cellClassName: 'max-w-[16rem]',
+        render: (item) => (
+          <div className="flex items-center space-x-2 truncate">
+            {item.isDir ? (
+              <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            ) : (
+              <FileFormatIcon filename={item.name} className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span className={`truncate ${item.isDir ? 'text-amber-500 dark:text-amber-300 font-bold' : ''}`}>
+              {item.name}
+            </span>
+          </div>
+        ),
+      },
+      {
+        key: 'permissions',
+        label: 'Права',
+        width: '6rem',
+        hideBelow: 'sm',
+        cellClassName: 'text-[var(--text-muted)] text-[10px] font-mono',
+        render: (item) => item.permissions || '-',
+      },
+      {
+        key: 'modTime',
+        label: 'Изменён',
+        width: '6rem',
+        hideBelow: 'md',
+        sortable: true,
+        cellClassName: 'text-[var(--text-muted)] text-[10px]',
+        render: (item) => item.modTime || '-',
+      },
+      {
+        key: 'size',
+        label: 'Размер',
+        width: '5rem',
+        align: 'right',
+        sortable: true,
+        sortValue: (row) => (row.isDir ? -1 : row.size),
+        cellClassName: 'text-[var(--text-muted)] text-[10px] font-mono',
+        render: (item) => (item.isDir ? '-' : formatBytes(item.size)),
+      },
+    ];
+
+    const upRow =
+      path && path !== '/' ? (
+        <tr
+          onClick={() => navigatePane(pane, '..')}
+          className="hover:bg-base-surface-hover/60 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          <td colSpan={4} className="py-1.5 px-2.5 flex items-center space-x-2">
+            <CornerLeftUp className="w-3.5 h-3.5 text-accent" />
+            <span>.. (Вверх)</span>
+          </td>
+        </tr>
+      ) : undefined;
+
+    return (
+      <Table<FileEntry>
+        columns={columns}
+        data={filtered}
+        rowKey={(item) => item.name}
+        dense
+        bordered={false}
+        fillHeight
+        loading={isLoading && entries.length === 0}
+        loadingText="Загрузка каталога..."
+        emptyTitle="Каталог пуст"
+        activeRowKey={selectedName}
+        leadingRow={upRow}
+        tableClassName="font-mono text-[11px]"
+        rowProps={(item) => ({
+          draggable: !item.isDir,
+          onDragStart: () => setDraggedItem({ sourcePane: pane, item }),
+        })}
+        onRowClick={(item) => onSelect(item.name)}
+        onRowDoubleClick={(item) => {
+          if (item.isDir) {
+            const next = path.replace(/\/+$/, '') + '/' + item.name;
+            loadDir(next, hostId);
+          } else {
+            const host = hostId === 'local' ? null : hosts.find((h) => h.id === hostId) || null;
+            onOpenFile?.(host, item.path);
+            onClose();
+          }
+        }}
+        onRowContextMenu={(item, _idx, e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setActivePane(pane);
+          onSelect(item.name);
+          setContextMenuState({ x: e.clientX, y: e.clientY, pane, entry: item });
+        }}
+        onContainerContextMenu={(e) => {
+          e.preventDefault();
+          setActivePane(pane);
+          setContextMenuState({ x: e.clientX, y: e.clientY, pane });
+        }}
+      />
+    );
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -814,95 +936,18 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
           </div>
 
           {/* Left File Table */}
-          <div
-            className="flex-1 overflow-y-auto min-h-0 relative custom-scrollbar"
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setActivePane('left');
-              setContextMenuState({ x: e.clientX, y: e.clientY, pane: 'left' });
-            }}
-          >
-            {leftLoading && (
-              <div className="absolute inset-0 bg-base/50 backdrop-blur-xs flex items-center justify-center z-10">
-                <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-              </div>
+          <div className="flex-1 min-h-0 flex flex-col">
+            {renderSftpPaneTable(
+              'left',
+              leftEntries,
+              leftFilter,
+              leftPath,
+              leftHostId,
+              selectedLeftName,
+              leftLoading,
+              setSelectedLeftName,
+              loadLeftDirectory
             )}
-            <table className="w-full border-collapse text-left text-xs font-mono">
-              <thead className="sticky top-0 bg-base-surface/95 backdrop-blur-xs text-[10px] text-gray-500 uppercase tracking-wider border-b border-base-border z-1">
-                <tr>
-                  <th className="py-1.5 px-3 font-semibold">Имя</th>
-                  <th className="py-1.5 px-2 font-semibold w-24 hidden sm:table-cell">Права</th>
-                  <th className="py-1.5 px-2 font-semibold w-24 hidden md:table-cell">Изменён</th>
-                  <th className="py-1.5 px-3 font-semibold w-20 text-right">Размер</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-base-border/50 text-[11px]">
-                {/* Parent directory entry if not root */}
-                {leftPath && leftPath !== '/' && (
-                  <tr
-                    onClick={() => navigatePane('left', '..')}
-                    className="hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-gray-500 hover:text-gray-900 dark:hover:text-gray-200"
-                  >
-                    <td colSpan={4} className="py-1.5 px-3 flex items-center space-x-2">
-                      <CornerLeftUp className="w-3.5 h-3.5 text-accent" />
-                      <span>.. (Вверх)</span>
-                    </td>
-                  </tr>
-                )}
-                {leftEntries
-                  .filter((e) => !leftFilter || e.name.toLowerCase().includes(leftFilter.toLowerCase()))
-                  .map((item) => (
-                    <tr
-                      key={item.name}
-                      draggable={!item.isDir}
-                      onDragStart={() => setDraggedItem({ sourcePane: 'left', item })}
-                      onClick={() => setSelectedLeftName(item.name)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setActivePane('left');
-                        setSelectedLeftName(item.name);
-                        setContextMenuState({ x: e.clientX, y: e.clientY, pane: 'left', entry: item });
-                      }}
-                      onDoubleClick={() => {
-                        if (item.isDir) {
-                          const next = leftPath.replace(/\/+$/, '') + '/' + item.name;
-                          loadLeftDirectory(next, leftHostId);
-                        } else {
-                          const host = leftHostId === 'local' ? null : hosts.find((h) => h.id === leftHostId) || null;
-                          onOpenFile?.(host, item.path);
-                          onClose();
-                        }
-                      }}
-                      className={`cursor-pointer transition-colors ${
-                        selectedLeftName === item.name
-                          ? 'bg-accent/15 text-accent font-semibold'
-                          : 'hover:bg-black/5 dark:hover:bg-white/5 text-gray-800 dark:text-gray-200'
-                      }`}
-                    >
-                      <td className="py-1.5 px-3 flex items-center space-x-2 truncate">
-                        {item.isDir ? (
-                          <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        ) : (
-                          <FileFormatIcon filename={item.name} className="w-3.5 h-3.5 shrink-0" />
-                        )}
-                        <span className={`truncate ${item.isDir ? 'text-amber-500 dark:text-amber-300 font-bold' : ''}`}>
-                          {item.name}
-                        </span>
-                      </td>
-                      <td className="py-1.5 px-2 text-gray-400 text-[10px] hidden sm:table-cell font-mono">
-                        {item.permissions || '-'}
-                      </td>
-                      <td className="py-1.5 px-2 text-gray-400 text-[10px] hidden md:table-cell">
-                        {item.modTime || '-'}
-                      </td>
-                      <td className="py-1.5 px-3 text-right text-gray-400 text-[10px] font-mono">
-                        {item.isDir ? '-' : formatBytes(item.size)}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
           </div>
         </div>
 
@@ -1110,94 +1155,18 @@ export const SftpDualPaneModal: React.FC<SftpDualPaneModalProps> = ({
               </div>
 
               {/* Right File Table */}
-              <div
-                className="flex-1 overflow-y-auto min-h-0 relative custom-scrollbar"
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setActivePane('right');
-                  setContextMenuState({ x: e.clientX, y: e.clientY, pane: 'right' });
-                }}
-              >
-                {rightLoading && (
-                  <div className="absolute inset-0 bg-base/50 backdrop-blur-xs flex items-center justify-center z-10">
-                    <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                  </div>
+              <div className="flex-1 min-h-0 flex flex-col">
+                {renderSftpPaneTable(
+                  'right',
+                  rightEntries,
+                  rightFilter,
+                  rightPath,
+                  rightHostId,
+                  selectedRightName,
+                  rightLoading,
+                  setSelectedRightName,
+                  loadRightDirectory
                 )}
-                <table className="w-full border-collapse text-left text-xs font-mono">
-                  <thead className="sticky top-0 bg-base-surface/95 backdrop-blur-xs text-[10px] text-gray-500 uppercase tracking-wider border-b border-base-border z-1">
-                    <tr>
-                      <th className="py-1.5 px-3 font-semibold">Имя</th>
-                      <th className="py-1.5 px-2 font-semibold w-24 hidden sm:table-cell">Права</th>
-                      <th className="py-1.5 px-2 font-semibold w-24 hidden md:table-cell">Изменён</th>
-                      <th className="py-1.5 px-3 font-semibold w-20 text-right">Размер</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-base-border/50 text-[11px]">
-                    {rightPath && rightPath !== '/' && (
-                      <tr
-                        onClick={() => navigatePane('right', '..')}
-                        className="hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-gray-500 hover:text-gray-900 dark:hover:text-gray-200"
-                      >
-                        <td colSpan={4} className="py-1.5 px-3 flex items-center space-x-2">
-                          <CornerLeftUp className="w-3.5 h-3.5 text-accent" />
-                          <span>.. (Вверх)</span>
-                        </td>
-                      </tr>
-                    )}
-                    {rightEntries
-                      .filter((e) => !rightFilter || e.name.toLowerCase().includes(rightFilter.toLowerCase()))
-                      .map((item) => (
-                        <tr
-                          key={item.name}
-                          draggable={!item.isDir}
-                          onDragStart={() => setDraggedItem({ sourcePane: 'right', item })}
-                          onClick={() => setSelectedRightName(item.name)}
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setActivePane('right');
-                            setSelectedRightName(item.name);
-                            setContextMenuState({ x: e.clientX, y: e.clientY, pane: 'right', entry: item });
-                          }}
-                          onDoubleClick={() => {
-                            if (item.isDir) {
-                              const next = rightPath.replace(/\/+$/, '') + '/' + item.name;
-                              loadRightDirectory(next, rightHostId);
-                            } else {
-                              const host = rightHostId === 'local' ? null : hosts.find((h) => h.id === rightHostId) || null;
-                              onOpenFile?.(host, item.path);
-                              onClose();
-                            }
-                          }}
-                          className={`cursor-pointer transition-colors ${
-                            selectedRightName === item.name
-                              ? 'bg-accent/15 text-accent font-semibold'
-                              : 'hover:bg-black/5 dark:hover:bg-white/5 text-gray-800 dark:text-gray-200'
-                          }`}
-                        >
-                          <td className="py-1.5 px-3 flex items-center space-x-2 truncate">
-                            {item.isDir ? (
-                              <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                            ) : (
-                              <FileFormatIcon filename={item.name} className="w-3.5 h-3.5 shrink-0" />
-                            )}
-                            <span className={`truncate ${item.isDir ? 'text-amber-500 dark:text-amber-300 font-bold' : ''}`}>
-                              {item.name}
-                            </span>
-                          </td>
-                          <td className="py-1.5 px-2 text-gray-400 text-[10px] hidden sm:table-cell font-mono">
-                            {item.permissions || '-'}
-                          </td>
-                          <td className="py-1.5 px-2 text-gray-400 text-[10px] hidden md:table-cell">
-                            {item.modTime || '-'}
-                          </td>
-                          <td className="py-1.5 px-3 text-right text-gray-400 text-[10px] font-mono">
-                            {item.isDir ? '-' : formatBytes(item.size)}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
               </div>
             </>
           )}

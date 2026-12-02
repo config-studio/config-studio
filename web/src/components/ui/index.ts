@@ -30,3 +30,5 @@ export * from './SplitPanel';
 export * from './LogViewer';
 export * from './ContextMenu';
 export * from './CommandPalette';
+export * from './DataTable';
+export * from './List';

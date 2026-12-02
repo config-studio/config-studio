@@ -4,6 +4,7 @@ import { FileItem, WorkspaceRoot } from '../../types';
 import { api } from '../../services/api';
 import { formatBytes } from '../../services/sysinfo';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
+import { List, ListItem } from '../ui';
 
 export interface FileQuickSearchProps {
   onOpenFile: (path: string, rootId?: string) => void;
@@ -137,53 +138,44 @@ export const FileQuickSearch: React.FC<FileQuickSearchProps> = ({
         )}
       </div>
 
-      <div className={`${isMobile ? 'max-h-[60vh]' : 'max-h-80'} overflow-y-auto p-1.5 space-y-0.5`}>
-        {isLoading && results.length === 0 ? (
-          <div className="py-8 text-center text-xs text-gray-400 flex items-center justify-center space-x-2">
-            <Loader2 className="w-4 h-4 animate-spin text-accent" />
-            <span>Поиск файлов...</span>
-          </div>
-        ) : results.length === 0 ? (
-          <div className="py-8 text-center text-xs text-gray-400">
-            <FileCode className="w-8 h-8 mx-auto mb-1.5 opacity-30 text-accent" />
-            {t.noFilesFound || 'Файлы не найдены'}
-          </div>
-        ) : (
-          results.map((item, idx) => {
-            const isSelected = idx === selectedIndex;
-            return (
-              <div
-                key={`${(item as any).root || ''}:${item.path}`}
-                onClick={() => handleSelectFile(item)}
-                onMouseEnter={() => setSelectedIndex(idx)}
-                className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer transition select-none ${
-                  isSelected
-                    ? 'bg-accent/15 text-gray-900 dark:text-white font-medium border border-accent ring-1 ring-accent/30'
-                    : 'hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 border border-transparent'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 truncate min-w-0 pr-2">
-                  <FileFormatIcon filename={item.name} isDir={item.isDir} className="w-4 h-4 shrink-0" />
-                  <div className="truncate">
-                    <span className="font-semibold text-gray-900 dark:text-white block truncate">
-                      {item.name}
-                    </span>
-                    <span className="text-[11px] text-gray-400 font-mono block truncate">
-                      /{item.path}
-                    </span>
-                  </div>
-                </div>
-
-                {!item.isDir && (
-                  <span className="text-[10px] text-gray-400 font-mono hidden sm:inline shrink-0">
+      <List
+        variant="rows"
+        dense
+        bordered={false}
+        scrollable
+        maxHeight={isMobile ? '60vh' : '20rem'}
+        loading={isLoading && results.length === 0}
+        loadingText="Поиск файлов..."
+        isEmpty={results.length === 0}
+        emptyIcon={<FileCode className="w-8 h-8 text-accent" />}
+        emptyTitle={t.noFilesFound || 'Файлы не найдены'}
+        scrollClassName="p-1.5"
+      >
+        {results.map((item, idx) => {
+          const isSelected = idx === selectedIndex;
+          return (
+            <ListItem
+              key={`${(item as any).root || ''}:${item.path}`}
+              dense
+              active={isSelected}
+              interactive
+              onClick={() => handleSelectFile(item)}
+              onMouseEnter={() => setSelectedIndex(idx)}
+              className="rounded-xl select-none"
+              leading={<FileFormatIcon filename={item.name} isDir={item.isDir} className="w-4 h-4 shrink-0" />}
+              title={item.name}
+              subtitle={<span className="font-mono text-[11px]">/{item.path}</span>}
+              actions={
+                !item.isDir ? (
+                  <span className="text-[10px] text-[var(--text-muted)] font-mono hidden sm:inline shrink-0">
                     {formatBytes(item.size)}
                   </span>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+                ) : undefined
+              }
+            />
+          );
+        })}
+      </List>
     </div>
   );
 

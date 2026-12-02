@@ -16,7 +16,7 @@ import { OpenFile, Settings, FileRevision } from '../types';
 import { translations } from '../utils/i18n';
 import { computeSHA256, formatBytes, copyToClipboard } from '../utils/color';
 import { api } from '../services/api';
-import { Modal, Button, Badge } from './ui';
+import { Modal, Button, Badge, List, ListItem } from './ui';
 
 interface FilePropertiesModalProps {
   isOpen: boolean;
@@ -259,54 +259,42 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
               </span>
             </div>
 
-            {file.revisions.length === 0 ? (
-              <div className="text-center py-12 text-gray-500 space-y-2">
-                <History className="w-8 h-8 mx-auto opacity-30 text-accent" />
-                <p className="text-xs">{t.noHistoryYet}</p>
-                <p className="text-[11px] text-gray-400">{t.snapshotsCreatedOnSave}</p>
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
-                {file.revisions.map((rev, idx) => {
-                  const deltaStr =
-                    rev.linesDelta > 0
-                      ? `+${rev.linesDelta}`
-                      : rev.linesDelta < 0
-                      ? `${rev.linesDelta}`
-                      : '±0';
-                  return (
-                    <div
-                      key={rev.id || idx}
-                      className="p-3 rounded-xl border border-base-border bg-black/20 hover:border-gray-500 transition-colors flex items-center justify-between gap-2"
-                    >
-                      <div className="flex items-center space-x-3 min-w-0">
-                        <GitCommit className="w-4 h-4 text-accent shrink-0" />
-                        <div className="min-w-0">
-                          <div className="flex items-center space-x-2">
-                            <span className="text-xs font-semibold text-gray-200 truncate">
-                              {new Date(rev.timestamp).toLocaleString(
-                                settings.language === 'en' ? 'en-US' : 'ru-RU'
-                              )}
-                            </span>
-                            <span
-                              className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-                                rev.linesDelta > 0
-                                  ? 'bg-emerald-500/10 text-emerald-400'
-                                  : rev.linesDelta < 0
-                                  ? 'bg-rose-500/10 text-rose-400'
-                                  : 'bg-gray-500/10 text-gray-400'
-                              }`}
-                            >
-                              {deltaStr} стр.
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-gray-400 font-mono">
-                            {formatBytes(rev.content.length)}
-                          </span>
-                        </div>
-                      </div>
+            <List
+              variant="cards"
+              dense
+              scrollable
+              maxHeight="18rem"
+              isEmpty={file.revisions.length === 0}
+              emptyIcon={<History className="w-8 h-8 text-accent" />}
+              emptyTitle={t.noHistoryYet}
+              emptyDescription={t.snapshotsCreatedOnSave}
+            >
+              {file.revisions.map((rev, idx) => {
+                const deltaStr =
+                  rev.linesDelta > 0
+                    ? `+${rev.linesDelta}`
+                    : rev.linesDelta < 0
+                    ? `${rev.linesDelta}`
+                    : '±0';
+                const badgeVariant =
+                  rev.linesDelta > 0 ? 'success' : rev.linesDelta < 0 ? 'error' : 'neutral';
 
-                      <div className="flex items-center space-x-1.5 shrink-0">
+                return (
+                  <ListItem
+                    key={rev.id || idx}
+                    dense
+                    leading={<GitCommit className="w-4 h-4 text-accent shrink-0" />}
+                    title={new Date(rev.timestamp).toLocaleString(
+                      settings.language === 'en' ? 'en-US' : 'ru-RU'
+                    )}
+                    badges={
+                      <Badge variant={badgeVariant} size="xs">
+                        {deltaStr} стр.
+                      </Badge>
+                    }
+                    subtitle={<span className="font-mono text-[11px]">{formatBytes(rev.content.length)}</span>}
+                    actions={
+                      <>
                         {onOpenTimeMachine && (
                           <Button
                             variant="ghost"
@@ -321,7 +309,6 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
                             Diff
                           </Button>
                         )}
-
                         <Button
                           variant="secondary"
                           size="sm"
@@ -330,12 +317,12 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
                         >
                           {t.restore}
                         </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                      </>
+                    }
+                  />
+                );
+              })}
+            </List>
           </div>
         )}
       </Modal.Body>

@@ -10,7 +10,7 @@ import {
 import { SSHHost, SecretMeta } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
 import { api } from '../../services/api';
-import { ConfirmModal, EmptyState, Dropdown, DropdownOption, Button, Input, Textarea, Card } from '../ui';
+import { ConfirmModal, EmptyState, Dropdown, DropdownOption, Button, Input, Textarea, Card, List } from '../ui';
 import { HostCard } from './hosts/HostCard';
 import { OpenSSHModal } from './hosts/OpenSSHModal';
 import { VaultBackupModal } from './hosts/VaultBackupModal';
@@ -438,28 +438,26 @@ export const SSHHostsTab: React.FC<SSHHostsTabProps> = ({
       )}
 
       {/* Hosts list */}
-      <div className="space-y-2">
-        {hosts.length === 0 ? (
-          <EmptyState
-            icon={<Server size={32} />}
-            title="Нет настроенных SSH-хостов"
-            description="Нажмите «Добавить хост» для подключения к серверам."
+      <List
+        variant="cards"
+        isEmpty={hosts.length === 0}
+        emptyIcon={<Server size={32} />}
+        emptyTitle="Нет настроенных SSH-хостов"
+        emptyDescription="Нажмите «Добавить хост» для подключения к серверам."
+      >
+        {hosts.map((host) => (
+          <HostCard
+            key={host.id}
+            host={host}
+            isTesting={testingId === host.id}
+            testResult={testResult?.id === host.id ? testResult : null}
+            onTest={handleTestConnection}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onOpenTerminal={onOpenTerminal}
           />
-        ) : (
-          hosts.map((host) => (
-            <HostCard
-              key={host.id}
-              host={host}
-              isTesting={testingId === host.id}
-              testResult={testResult?.id === host.id ? testResult : null}
-              onTest={handleTestConnection}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              onOpenTerminal={onOpenTerminal}
-            />
-          ))
-        )}
-      </div>
+        ))}
+      </List>
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal
