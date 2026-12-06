@@ -172,6 +172,7 @@ func (s *StreamService) runLocalCommand(ctx context.Context, opts *StreamOptions
 	} else {
 		cmd = exec.CommandContext(ctx, "sh", "-c", cleanCmd)
 	}
+	cmd.WaitDelay = 150 * time.Millisecond
 
 	if len(opts.Env) > 0 {
 		for k, v := range opts.Env {
@@ -196,6 +197,17 @@ func (s *StreamService) runLocalCommand(ctx context.Context, opts *StreamOptions
 	go scanPipe(ctx, stdoutPipe, source, "stdout", ch, wg)
 	go scanPipe(ctx, stderrPipe, source, "stderr", ch, wg)
 
+	// Drain stdout/stderr pipes BEFORE cmd.Wait() so fast commands don't lose output,
+	// unless context is cancelled (in which case cmd.Wait() + WaitDelay closes pipes promptly).
+	pipesDone := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(pipesDone)
+	}()
+	select {
+	case <-pipesDone:
+	case <-ctx.Done():
+	}
 	err = cmd.Wait()
 	exitCode := 0
 	if err != nil {
@@ -254,6 +266,16 @@ func (s *StreamService) runRemoteCommand(ctx context.Context, sshMgr *ssh.Client
 	go scanPipe(ctx, stdoutPipe, source, "stdout", ch, wg)
 	go scanPipe(ctx, stderrPipe, source, "stderr", ch, wg)
 
+	// Drain SSH stdout/stderr pipes before session.Wait(), unless context is cancelled.
+	pipesDone := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(pipesDone)
+	}()
+	select {
+	case <-pipesDone:
+	case <-ctx.Done():
+	}
 	err = session.Wait()
 	exitCode := 0
 	if err != nil {
