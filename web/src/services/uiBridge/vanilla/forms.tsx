@@ -148,6 +148,7 @@ export interface VanillaInputConfig {
   type?: 'text' | 'password' | 'email' | 'url' | 'number' | 'search';
   peekable?: boolean;
   copyable?: boolean;
+  maskMode?: 'auto' | 'css' | 'native';
   disabled?: boolean;
   readOnly?: boolean;
   className?: string;
@@ -185,6 +186,7 @@ export function mountInput(container: HTMLElement, config: VanillaInputConfig = 
         placeholder={config.placeholder}
         peekable={config.peekable}
         copyable={config.copyable}
+        maskMode={config.maskMode}
         disabled={disabled}
         readOnly={config.readOnly}
         className={config.className}

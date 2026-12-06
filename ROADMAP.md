@@ -371,6 +371,17 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>🔐 Детали релиза v2.3.23: Единое кроссбраузерное маскирование паролей (`@config-studio/ui` v1.0.2)</b></summary>
+
+- [x] **Дизайн-система `@config-studio/ui` `v1.0.2`**:
+  - [x] В `Input` добавлен `maskMode` (`auto` | `css` | `native`) и CSS-класс `.cs-password-masked` (`-webkit-text-security: disc`), устраняющий двойную иконку «глаз» в Firefox/Edge на полях с `peekable` при сохранении нативного `type="password"` для менеджеров паролей на `LoginScreen`.
+  - [x] Блокировка `onCopy`/`onCut` при скрытом тексте, динамический правый отступ под 1 или 2+ кнопки, юнит-тесты `Input.test.tsx` и примеры в витрине.
+- [x] **Ядро `config-studio/web`**:
+  - [x] Выровнены `VaultUnlockModal` (`autoComplete="off"`), `EditHostModal` (`peekable`) и `mountInput` (`maskMode`).
+
+</details>
+
+<details>
 <summary><b>✨ Детали релиза v2.3.22: Багфиксы `v2.3.21`, карточка ошибки AST и новый логотип `AppLogo`</b></summary>
 
 - [x] **Безопасность и настройки (`BUG-002`)**:

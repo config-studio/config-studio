@@ -38,7 +38,7 @@ export const VaultUnlockModal: React.FC<VaultUnlockModalProps> = ({
           <Input
             type="password"
             peekable
-            autoComplete="current-password"
+            autoComplete="off"
             value={unlockPassword}
             onChange={(e) => setUnlockPassword(e.target.value)}
             placeholder={t.unlockPasswordPlaceholder}

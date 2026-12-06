@@ -207,6 +207,7 @@ export const EditHostModal: React.FC<EditHostModalProps> = ({
               <Input
                 label="Passphrase ключа (если задан)"
                 type="password"
+                peekable
                 autoComplete="new-password"
                 value={formData.passphrase || ''}
                 onChange={(e) => setFormData({ ...formData, passphrase: e.target.value })}
