@@ -28,7 +28,7 @@ import {
   List,
   ListItem,
   ScrollArea,
-} from '../../ui';
+} from '@config-studio/ui';
 
 interface PluginSettingsTabProps {
   initialPluginId?: string | null;

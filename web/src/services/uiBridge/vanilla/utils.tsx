@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { Badge, BadgeSize, BadgeVariant } from '../Badge';
-import { Button, ButtonSize, ButtonVariant } from '../Button';
-import { PillTabItem } from '../PillTabs';
-import { StatusDot, StatusDotType } from '../StatusDot';
+import { Badge, BadgeSize, BadgeVariant } from '@config-studio/ui';
+import { Button, ButtonSize, ButtonVariant } from '@config-studio/ui';
+import { PillTabItem } from '@config-studio/ui';
+import { StatusDot, StatusDotType } from '@config-studio/ui';
 
 export interface VanillaActionButton {
   id?: string;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Key, Check } from 'lucide-react';
 import { SecretType, SecretScope } from '../../../types';
-import { Modal, Input, Textarea, Dropdown, DropdownOption, Button } from '../../ui';
+import { Modal, Input, Textarea, Dropdown, DropdownOption, Button } from '@config-studio/ui';
 
 interface SecretEditModalProps {
   isOpen: boolean;

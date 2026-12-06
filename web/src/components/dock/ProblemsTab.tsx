@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { GuardValidationResult } from '../../types';
-import { Badge, EmptyState, List, ListItem, CodeBlock } from '../ui';
+import { Badge, EmptyState, List, ListItem, CodeBlock } from '@config-studio/ui';
 
 export interface ProblemsTabProps {
   guardResult: GuardValidationResult | null;

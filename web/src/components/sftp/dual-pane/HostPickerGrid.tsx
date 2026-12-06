@@ -1,7 +1,7 @@
 import React from 'react';
 import { Server, Laptop } from 'lucide-react';
 import { SSHHost } from '../../../types';
-import { ScrollArea } from '../../ui';
+import { ScrollArea } from '@config-studio/ui';
 
 interface HostPickerGridProps {
   hosts: SSHHost[];

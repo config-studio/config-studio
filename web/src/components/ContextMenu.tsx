@@ -1,2 +1,2 @@
-export { ContextMenu } from './ui/ContextMenu';
-export type { ContextMenuProps } from './ui/ContextMenu';
+export { ContextMenu } from '@config-studio/ui';
+export type { ContextMenuProps } from '@config-studio/ui';

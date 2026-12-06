@@ -1,7 +1,7 @@
 import { setupGlobalAPI, createScopedBridge, ConfigStudioBridge } from './bridge';
 import { api } from './api';
 import { webFetch } from './api/client';
-import { showGlobalToast } from '../components/ui/Toast';
+import { showGlobalToast } from '@config-studio/ui';
 import {
   PluginItem,
   OpenFile,

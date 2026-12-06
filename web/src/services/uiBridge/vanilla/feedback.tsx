@@ -1,15 +1,15 @@
 import React from 'react';
-import { Badge } from '../Badge';
-import { Callout, CalloutVariant } from '../Callout';
-import { CodeBlock, CodeBlockVariant } from '../CodeBlock';
-import { Collapsible, CollapsibleVariant } from '../Collapsible';
-import { EmptyState } from '../EmptyState';
-import { FilterBar } from '../FilterBar';
-import { PillTabs } from '../PillTabs';
-import { ProgressBar, ProgressBarSize, ProgressBarVariant } from '../ProgressBar';
-import { StatCard, StatCardTone } from '../StatCard';
-import { StatusBadge, StatusBadgeVariant } from '../StatusBadge';
-import { StatusDot, StatusDotType } from '../StatusDot';
+import { Badge } from '@config-studio/ui';
+import { Callout, CalloutVariant } from '@config-studio/ui';
+import { CodeBlock, CodeBlockVariant } from '@config-studio/ui';
+import { Collapsible, CollapsibleVariant } from '@config-studio/ui';
+import { EmptyState } from '@config-studio/ui';
+import { FilterBar } from '@config-studio/ui';
+import { PillTabs } from '@config-studio/ui';
+import { ProgressBar, ProgressBarSize, ProgressBarVariant } from '@config-studio/ui';
+import { StatCard, StatCardTone } from '@config-studio/ui';
+import { StatusBadge, StatusBadgeVariant } from '@config-studio/ui';
+import { StatusDot, StatusDotType } from '@config-studio/ui';
 import {
   createMountRoot,
   HtmlFragment,

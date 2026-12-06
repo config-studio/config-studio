@@ -2,7 +2,8 @@ import { useState, useRef, useMemo, useEffect } from 'react';
 import { OpenFile, OpenFileOptions, FileRevision, SSHHost, WorkspaceRoot } from '../types';
 import { api } from '../services/api';
 import { revisionHistoryService } from '../services/revisionHistory';
-import { showGlobalToast, openConfirmDialog } from '../components/ui';
+import { showGlobalToast } from '@config-studio/ui';
+import { openConfirmDialog } from '../services/uiBridge/vanillaControls';
 
 export const getTabKey = (tab: { root?: string; path: string; fullRelPath?: string }) =>
   tab.fullRelPath || (tab.root ? `${tab.root}:${tab.path}` : tab.path);

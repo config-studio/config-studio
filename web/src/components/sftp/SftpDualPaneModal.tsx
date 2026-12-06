@@ -11,7 +11,7 @@ import {
   Edit2,
   FileCode,
 } from 'lucide-react';
-import { Modal, ContextMenu, ContextMenuItem, ScrollArea, copyToClipboard } from '../ui';
+import { Modal, ContextMenu, ContextMenuItem, ScrollArea, copyToClipboard } from '@config-studio/ui';
 import { SSHHost, Settings, WorkspaceRoot } from '../../types';
 import { translations } from '../../utils/i18n';
 import { DualPaneColumn } from './dual-pane/DualPaneColumn';

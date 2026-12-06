@@ -26,7 +26,7 @@ import {
   List,
   ScrollArea,
   showGlobalToast,
-} from '../../ui';
+} from '@config-studio/ui';
 
 interface PluginsTabProps {
   pluginExecUnrestricted?: boolean;

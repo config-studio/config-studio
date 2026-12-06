@@ -16,7 +16,8 @@ import { OpenFile, Settings, FileRevision } from '../types';
 import { translations } from '../utils/i18n';
 import { computeSHA256, formatBytes, copyToClipboard } from '../utils/color';
 import { api } from '../services/api';
-import { Modal, Button, Badge, List, ListItem, openConfirmDialog } from './ui';
+import { Modal, Button, Badge, List, ListItem } from '@config-studio/ui';
+import { openConfirmDialog } from '../services/uiBridge/vanillaControls';
 
 interface FilePropertiesModalProps {
   isOpen: boolean;

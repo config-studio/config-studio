@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Settings } from '../types';
 import { translations } from '../utils/i18n';
-import { Card, Input, Button, Badge } from './ui';
+import { Card, Input, Button, Badge } from '@config-studio/ui';
 
 interface LoginScreenProps {
   settings: Settings;

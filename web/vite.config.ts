@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 
 const pkg = JSON.parse(readFileSync(path.resolve(__dirname, './package.json'), 'utf-8'));
+const localUiRoot = path.resolve(__dirname, '../../config-studio-ui/src');
+const useLocalUi = process.env.UI_LOCAL !== '0' && existsSync(localUiRoot);
 
 export default defineConfig({
   plugins: [react()],
@@ -11,9 +13,14 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version || '0.0.0'),
   },
   resolve: {
-    alias: {
-      '@config-studio/ui': path.resolve(__dirname, './src/components/ui'),
-    },
+    dedupe: ['react', 'react-dom', 'lucide-react'],
+    alias: useLocalUi
+      ? [
+          { find: '@config-studio/ui/tokens.css', replacement: path.join(localUiRoot, 'styles/tokens.css') },
+          { find: '@config-studio/ui/styles.css', replacement: path.resolve(__dirname, '../../config-studio-ui/dist/styles.css') },
+          { find: '@config-studio/ui', replacement: path.join(localUiRoot, 'index.ts') },
+        ]
+      : [],
   },
   server: {
     port: 3000,

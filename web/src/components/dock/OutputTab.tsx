@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, AlertCircle, User, Globe, Cpu } from 'lucide-react';
 import { AuditEvent } from '../../types';
-import { Badge, ScrollArea } from '../ui';
+import { Badge, ScrollArea } from '@config-studio/ui';
 
 export interface OutputTabProps {
   recentAudit: AuditEvent[];

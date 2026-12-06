@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { ProfilePreview } from '../types';
 import { translations } from '../utils/i18n';
-import { Modal, Button, Toggle, Badge, ScrollArea } from './ui';
+import { Modal, Button, Toggle, Badge, ScrollArea } from '@config-studio/ui';
 
 interface ProfileImportModalProps {
   isOpen: boolean;

@@ -20,14 +20,15 @@ import {
   Copy,
 } from 'lucide-react';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
-import { ScrollArea } from '../ui';
+import { ScrollArea } from '@config-studio/ui';
 import { SSHHost, SFTPFileInfo, Settings } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
 import { api, toSftpHostPayload } from '../../services/api';
 const DIR_RENDER_BATCH = 300;
 import { formatBytes } from '../../utils/color';
 import { translations } from '../../utils/i18n';
-import { Dropdown, DropdownOption, ContextMenu, ContextMenuItem, showGlobalToast, openConfirmDialog, openPromptDialog, copyToClipboard } from '@config-studio/ui';
+import { Dropdown, DropdownOption, ContextMenu, ContextMenuItem, showGlobalToast, copyToClipboard } from '@config-studio/ui';
+import { openConfirmDialog, openPromptDialog } from '../../services/uiBridge/vanillaControls';
 import { joinSafePath, resolveSafeParentDir } from '../../utils/pathSecurity';
 
 interface SftpTreeExplorerProps {

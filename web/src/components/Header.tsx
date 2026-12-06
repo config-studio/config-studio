@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Settings, OpenFile, HeaderItemDef } from '../types';
 import { translations, Language } from '../utils/i18n';
-import { TreeAsciiIcon, IconButton } from './ui';
+import { TreeAsciiIcon, IconButton } from '@config-studio/ui';
 import { FileQuickSearch } from './header/FileQuickSearch';
 
 interface HeaderProps {

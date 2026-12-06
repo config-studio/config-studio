@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { SSHHost, WorkspaceRoot, SFTPFileInfo } from '../../../types';
 import { sshHostService } from '../../../services/sshHosts';
 import { api, toSftpHostPayload } from '../../../services/api';
-import { openConfirmDialog, openPromptDialog } from '../../ui';
+import { openConfirmDialog, openPromptDialog } from '../../../services/uiBridge/vanillaControls';
 import { joinSafePath, resolveSafeParentDir } from '../../../utils/pathSecurity';
 import { FileEntry, PaneSide, PaneState, DualPaneContextMenuState } from './types';
 

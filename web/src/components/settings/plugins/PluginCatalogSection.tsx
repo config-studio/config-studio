@@ -9,7 +9,7 @@ import {
   IconButton,
   List,
   ListItem,
-} from '../../ui';
+} from '@config-studio/ui';
 
 function semverCompare(a?: string, b?: string): number {
   if (!a || !b) return 0;

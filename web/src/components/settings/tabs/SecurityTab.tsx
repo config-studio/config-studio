@@ -8,7 +8,7 @@ import {
   Globe,
   Info,
 } from 'lucide-react';
-import { Card, Input, Button, Toggle, Badge, SectionHeader, CopyButton, ScrollArea } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, SectionHeader, CopyButton, ScrollArea } from '@config-studio/ui';
 
 interface SecurityTabProps {
   authEnabled: boolean;

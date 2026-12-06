@@ -24,10 +24,10 @@
 ## 3. Архитектурные и инженерные инварианты
 1. **Core First:** приоритет механизмам ядра, API и точкам расширения.
 2. **One Repo Per Plugin:** каждый официальный плагин — отдельный репозиторий в организации `config-studio` на базе `config-studio-plugin-template`; `config-studio-plugins` — реестр и дистрибуция `.cspkg`.
-3. **Дизайн-система `@config-studio/ui` (`web/src/components/ui`):**
+3. **Дизайн-система `@config-studio/ui` (`config-studio-ui/src`, Dual-Mode):**
    - Все контролы (`Modal`, `Button`, `Toggle`, `Card`, `Badge`, `Input`/`Textarea`, `Select`/`Dropdown`, `Tabs`, `ScrollArea`) строятся строго на `@config-studio/ui`.
    - Запрещены самописные скроллбары (`overflow-x-auto`, `overflow-y-auto`): для любой прокрутки обязателен `<ScrollArea orientation="horizontal" | "vertical" | "both">` с `horizontalWheel`.
-   - После изменений в `@config-studio/ui` обязательно обновляй витрину `config-studio-plugins/ui.html`.
+   - После изменений в `@config-studio/ui` обязательно обновляй живую витрину `config-studio-ui/showcase/` (`https://config-studio.github.io/config-studio-ui/`).
 4. **Синхронизация документации (`config-studio-plugin-docs`):** при изменениях REST/WS API, `window.ConfigStudio`, сервисов или контрактов данных синхронно обновляй `types/config-studio.d.ts`, справочники и примеры.
 5. **Автоматические релизы и версионирование:**
    - Инкрементальные подверсии ядра по пунктам Roadmap (`v2.3.1`, `v2.3.2`, ...).
@@ -41,3 +41,7 @@
 ## 5. Гигиена контекста и безопасность
 - **Сжатие контекста:** запрещено провоцировать скрытый сброс контекста без согласования. Предлагай `/compact` или `/handoff` (в новый чат) при достижении **~80k–120k токенов**, после **10–12 тяжёлых шагов**, либо на границе этапа (после утверждения плана / после релиза). Команду в чате вызывает только пользователь.
 - **Секреты:** строго запрещено выполнять нефильтрованные `env` / `printenv` или читать `.env` в вывод чата, чтобы не раскрыть `GEMINI_API_KEY`.
+
+## 6. Обмен архитектурными планами между чатами (`/opt/config-studio_project/plans/`)
+- **При создании плана (режим `plan`):** сохраняй файл как `plans/YYYY-MM-DD_NNN_<slug>.md` (`status: READY`), обновляй таблицу в `plans/INDEX.md` и переставляй симлинк `plans/LATEST.md` на новый файл.
+- **При команде *«новый план готов, приступай»* (в любом чате):** читай `/opt/config-studio_project/plans/LATEST.md` (или последнюю запись `READY` в `plans/INDEX.md`), меняй её статус на `IN_PROGRESS`, а после завершения реализации — на `DONE`.

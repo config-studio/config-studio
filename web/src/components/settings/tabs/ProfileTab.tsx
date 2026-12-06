@@ -12,7 +12,7 @@ import {
 import { PluginSource, ProfilePreview } from '../../../types';
 import { api } from '../../../services/api';
 import { ProfileImportModal } from '../../ProfileImportModal';
-import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState, ScrollArea, showGlobalToast } from '../../ui';
+import { Card, Input, Button, Toggle, Badge, ConfirmModal, EmptyState, ScrollArea, showGlobalToast } from '@config-studio/ui';
 
 interface ProfileTabProps {
   onReloadSettings?: () => Promise<void>;

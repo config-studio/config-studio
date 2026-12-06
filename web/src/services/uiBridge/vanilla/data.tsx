@@ -1,7 +1,7 @@
 import React from 'react';
-import { Badge } from '../Badge';
-import { Table, TableColumn, TableSortState } from '../DataTable';
-import { List, ListItem, ListTone, ListVariant } from '../List';
+import { Badge } from '@config-studio/ui';
+import { Table, TableColumn, TableSortState } from '@config-studio/ui';
+import { List, ListItem, ListTone, ListVariant } from '@config-studio/ui';
 import {
   createMountRoot,
   EffectWrapper,

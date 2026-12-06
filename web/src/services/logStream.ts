@@ -1,4 +1,4 @@
-import { LogEntryItem } from '../components/ui/LogViewer';
+import { LogEntryItem } from '@config-studio/ui';
 
 export interface LogStreamSession {
   id: string;

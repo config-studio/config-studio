@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { Dropdown, DropdownOption, DropdownProps } from './Dropdown';
+import { Dropdown, DropdownOption, DropdownProps } from '@config-studio/ui';
 
 export interface VanillaDropdownConfig {
   options: DropdownOption[];

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Server, Edit2, Trash2, Terminal, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
 import { SSHHost } from '../../../types';
-import { Badge, StatusBadge, Button } from '../../ui';
+import { Badge, StatusBadge, Button } from '@config-studio/ui';
 
 interface HostCardProps {
   host: SSHHost;

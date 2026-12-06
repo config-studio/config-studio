@@ -2,7 +2,7 @@ import React from 'react';
 import { Folder, FolderPlus, RefreshCw, CornerLeftUp, Home } from 'lucide-react';
 import { SSHHost } from '../../../types';
 import { formatBytes } from '../../../utils/color';
-import { Table, TableColumn } from '../../ui';
+import { Table, TableColumn } from '@config-studio/ui';
 import { FileFormatIcon } from '../../icons/FileFormatIcon';
 import { FileEntry, PaneSide, PaneState } from './types';
 import { HostPickerGrid } from './HostPickerGrid';

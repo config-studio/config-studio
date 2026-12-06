@@ -1,6 +1,7 @@
 import { ContextMenuItem, ContextMenuTarget, WorkspaceRoot } from '../../types';
 import { contextMenuRegistry } from '../../services/contextMenuRegistry';
-import { copyToClipboard, openConfirmDialog, openPromptDialog } from '../ui';
+import { copyToClipboard } from '@config-studio/ui';
+import { openConfirmDialog, openPromptDialog } from '../../services/uiBridge/vanillaControls';
 
 export interface FileContextMenuOptions {
   workspaces: WorkspaceRoot[];

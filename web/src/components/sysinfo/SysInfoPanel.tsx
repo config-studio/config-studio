@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { SysInfoState, formatBytes, formatUptime } from '../../services/sysinfo';
-import { Callout, StatCard, StatGrid } from '../ui';
+import { Callout, StatCard, StatGrid } from '@config-studio/ui';
 import { translations } from '../../utils/i18n';
 
 interface SysInfoPanelProps {

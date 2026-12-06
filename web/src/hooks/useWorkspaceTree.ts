@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { WorkspaceRoot, FileItem, OpenFile } from '../types';
 import { api, getRemoteEndpoint } from '../services/api';
-import { showGlobalToast } from '../components/ui';
+import { showGlobalToast } from '@config-studio/ui';
 
 interface UseWorkspaceTreeOptions {
   tabs: OpenFile[];

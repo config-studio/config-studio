@@ -10,7 +10,7 @@ import { BottomDockStrip } from './components/BottomDockStrip';
 import { AppModals } from './components/AppModals';
 import { api, PreSaveGuardError } from './services/api';
 import { pluginManager, PluginSystemState } from './services/pluginLoader';
-import { showGlobalToast } from './components/ui';
+import { showGlobalToast } from '@config-studio/ui';
 import { revisionHistoryService } from './services/revisionHistory';
 import { Settings, OpenFileOptions, FileRevision, GuardIssue, GuardValidationResult, WorkspaceRoot, SSHHost } from './types';
 import { parseContentToOutline } from './utils/astParser';

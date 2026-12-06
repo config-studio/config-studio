@@ -1,12 +1,12 @@
 import React from 'react';
-import { Button, ButtonSize, ButtonVariant } from '../Button';
-import { Checkbox } from '../Checkbox';
-import { CopyButton } from '../CopyButton';
-import { FormField } from '../FormField';
-import { Input } from '../Input';
-import { SearchInput } from '../SearchInput';
-import { Textarea } from '../Textarea';
-import { Toggle } from '../Toggle';
+import { Button, ButtonSize, ButtonVariant } from '@config-studio/ui';
+import { Checkbox } from '@config-studio/ui';
+import { CopyButton } from '@config-studio/ui';
+import { FormField } from '@config-studio/ui';
+import { Input } from '@config-studio/ui';
+import { SearchInput } from '@config-studio/ui';
+import { Textarea } from '@config-studio/ui';
+import { Toggle } from '@config-studio/ui';
 import { createMountRoot, HtmlFragment, SlotHost } from './utils';
 
 export interface VanillaCheckboxConfig {

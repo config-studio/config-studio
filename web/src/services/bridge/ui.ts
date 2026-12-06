@@ -1,4 +1,4 @@
-import { mountDropdown } from '../../components/ui/vanillaDropdown';
+import { mountDropdown } from '../uiBridge/vanillaDropdown';
 import {
   mountCheckbox,
   mountToggle,
@@ -24,7 +24,7 @@ import {
   mountFilterBar,
   mountCodeBlock,
   mountCollapsible,
-} from '../../components/ui/vanillaControls';
+} from '../uiBridge/vanillaControls';
 import type { PluginLoader } from '../pluginLoader';
 
 export function createUIBridge(mgr: PluginLoader) {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Key, Download, Shield, Database, CheckCircle2 } from 'lucide-react';
-import { Modal, Button, Badge, Card, CopyButton } from '../../ui';
+import { Modal, Button, Badge, Card, CopyButton } from '@config-studio/ui';
 import { SSHKeyPair } from '../../../types';
 import { api } from '../../../services/api';
 

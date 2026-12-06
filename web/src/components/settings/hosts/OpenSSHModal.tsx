@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileCode, Download, Upload } from 'lucide-react';
-import { Modal, Button, CopyButton } from '../../ui';
+import { Modal, Button, CopyButton } from '@config-studio/ui';
 
 interface OpenSSHModalProps {
   isOpen: boolean;

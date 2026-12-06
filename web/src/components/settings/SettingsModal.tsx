@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { translations, getAvailableLanguages, subscribeLanguages, LanguageMeta } from '../../utils/i18n';
 import { SettingsModalProps, SettingsTab } from './types';
-import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, ScrollArea, showGlobalToast } from '../ui';
+import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, ScrollArea, showGlobalToast } from '@config-studio/ui';
 import { GeneralTab } from './tabs/GeneralTab';
 import { SecurityTab } from './tabs/SecurityTab';
 import { SecretsTab } from './tabs/SecretsTab';

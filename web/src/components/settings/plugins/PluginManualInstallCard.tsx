@@ -8,7 +8,7 @@ import {
   PillTabs,
   Dropzone,
   Callout,
-} from '../../ui';
+} from '@config-studio/ui';
 
 interface PluginManualInstallCardProps {
   installTab: 'zip' | 'url';

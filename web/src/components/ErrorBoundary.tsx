@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { telemetry } from '../services/telemetry';
-import { CodeBlock, Collapsible, ScrollArea } from './ui';
+import { CodeBlock, Collapsible, ScrollArea } from '@config-studio/ui';
 
 interface Props {
   children: ReactNode;

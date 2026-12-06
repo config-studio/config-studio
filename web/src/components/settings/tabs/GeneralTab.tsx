@@ -18,7 +18,7 @@ import { Settings, SystemUpdateInfo } from '../../../types';
 import { api } from '../../../services/api';
 import { LanguageMeta } from '../../../utils/i18n';
 import { PRESET_BASE_COLORS, PRESET_ACCENT_COLORS } from '../types';
-import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea } from '../../ui';
+import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea } from '@config-studio/ui';
 
 interface GeneralTabProps {
   settings: Settings;

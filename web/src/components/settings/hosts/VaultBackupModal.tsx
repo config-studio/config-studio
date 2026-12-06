@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lock, Download, Upload } from 'lucide-react';
-import { Modal, Button, Input } from '../../ui';
+import { Modal, Button, Input } from '@config-studio/ui';
 
 interface VaultBackupModalProps {
   isOpen: boolean;

@@ -1,9 +1,9 @@
 import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { ConfirmModal } from '../ConfirmModal';
-import { Modal, ModalHeight, ModalSize } from '../Modal';
-import { PromptModal } from '../PromptModal';
-import { ScrollArea } from '../ScrollArea';
+import { ConfirmModal } from '@config-studio/ui';
+import { Modal, ModalHeight, ModalSize } from '@config-studio/ui';
+import { PromptModal } from '@config-studio/ui';
+import { ScrollArea } from '@config-studio/ui';
 import { createMountRoot, SlotHost } from './utils';
 
 export interface VanillaScrollAreaConfig {

@@ -1,47 +1,7 @@
+@import "@config-studio/ui/tokens.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  --color-base: #161b22;
-  --color-surface: #21262d;
-  --color-surface-hover: #30363d;
-  --color-border: #30363d;
-  --color-accent: #00d2b4;
-  --color-accent-hover: #00b89e;
-
-  /* DESIGN-003: Dynamic Save CTA Tokens (Oklch glow & warm gold shift) */
-  --save-dirty-accent: color-mix(in oklch, var(--color-accent, #00d2b4) 75%, #facc15);
-  --save-dirty-glow: color-mix(in srgb, var(--save-dirty-accent) 45%, transparent);
-
-  /* Typography & Theme Tokens (UI v2.0 - Light default values for WCAG AA compliance) */
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-}
-
-html.dark,
-.dark {
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-}
-
-/* UI-008: Hide native number spin buttons globally across all browsers */
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-input[type="number"] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-/* TYPO-001: Ensure form controls strictly inherit the font stack */
-input, button, select, textarea {
-  font-family: inherit;
-}
 
 /* xterm.js viewport background reset for dynamic theme adaptation */
 .xterm .xterm-viewport {

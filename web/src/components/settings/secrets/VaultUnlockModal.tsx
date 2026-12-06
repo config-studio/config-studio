@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lock, Unlock } from 'lucide-react';
-import { Modal, Input, Button } from '../../ui';
+import { Modal, Input, Button } from '@config-studio/ui';
 
 interface VaultUnlockModalProps {
   isOpen: boolean;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShieldAlert, AlertTriangle, ArrowLeft, Save, Code } from 'lucide-react';
 import { GuardIssue } from '../types';
-import { Modal, Button, Badge, StatusDot, Callout, CodeBlock } from './ui';
+import { Modal, Button, Badge, StatusDot, Callout, CodeBlock } from '@config-studio/ui';
 
 interface PreSaveGuardModalProps {
   isOpen: boolean;

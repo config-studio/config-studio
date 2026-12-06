@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { SecretMeta, SecretType } from '../../../types';
-import { Card, Button, Badge } from '../../ui';
+import { Card, Button, Badge } from '@config-studio/ui';
 
 interface SecretCardProps {
   item: SecretMeta;

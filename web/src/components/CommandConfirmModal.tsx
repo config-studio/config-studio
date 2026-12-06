@@ -1,6 +1,6 @@
 import React from 'react';
 import { Terminal, ShieldAlert } from 'lucide-react';
-import { Modal, Button, Badge, ScrollArea } from './ui';
+import { Modal, Button, Badge, ScrollArea } from '@config-studio/ui';
 
 interface CommandConfirmModalProps {
   isOpen: boolean;

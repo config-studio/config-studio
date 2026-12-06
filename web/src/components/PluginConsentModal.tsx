@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { PendingInstall, CatalogItem } from '../types';
 import { getPluginName, getPluginDescription } from '../utils/i18n';
-import { Modal, Button, Badge, Callout, Checkbox } from './ui';
+import { Modal, Button, Badge, Callout, Checkbox } from '@config-studio/ui';
 
 interface PluginConsentModalProps {
   pending: PendingInstall | null;

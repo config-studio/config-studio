@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceRoot, Settings } from '../types';
 import { translations } from '../utils/i18n';
-import { Modal, Input, Button, Toggle, Dropdown, DropdownOption, Callout } from './ui';
+import { Modal, Input, Button, Toggle, Dropdown, DropdownOption, Callout } from '@config-studio/ui';
 
 interface AddWorkspaceModalProps {
   isOpen: boolean;

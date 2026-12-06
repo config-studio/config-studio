@@ -41,7 +41,8 @@ const SftpDualPaneModal = React.lazy(() =>
   import('./sftp/SftpDualPaneModal').then((m) => ({ default: m.SftpDualPaneModal }))
 );
 const DIR_RENDER_BATCH = 300;
-import { showGlobalToast, openConfirmDialog, openPromptDialog } from './ui';
+import { showGlobalToast } from '@config-studio/ui';
+import { openConfirmDialog, openPromptDialog } from '../services/uiBridge/vanillaControls';
 
 interface FileExplorerProps {
   items?: FileItem[];

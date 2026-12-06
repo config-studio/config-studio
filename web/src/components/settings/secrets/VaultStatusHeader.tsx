@@ -1,7 +1,7 @@
 import React from 'react';
 import { Key, Shield, ShieldCheck, Lock, Unlock, CheckCircle2, Plus } from 'lucide-react';
 import { SecretsStatus } from '../../../types';
-import { Card, Button, Badge, Callout } from '../../ui';
+import { Card, Button, Badge, Callout } from '@config-studio/ui';
 
 interface VaultStatusHeaderProps {
   authEnabled: boolean;

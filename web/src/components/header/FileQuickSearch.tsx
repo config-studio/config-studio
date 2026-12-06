@@ -4,7 +4,7 @@ import { FileItem, WorkspaceRoot } from '../../types';
 import { api } from '../../services/api';
 import { formatBytes } from '../../services/sysinfo';
 import { FileFormatIcon } from '../icons/FileFormatIcon';
-import { List, ListItem } from '../ui';
+import { List, ListItem } from '@config-studio/ui';
 
 export interface FileQuickSearchProps {
   onOpenFile: (path: string, rootId?: string) => void;

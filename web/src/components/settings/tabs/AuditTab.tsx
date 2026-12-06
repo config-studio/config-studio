@@ -17,7 +17,7 @@ import {
 import { AuditEvent } from '../../../types';
 import { api } from '../../../services/api';
 import { telemetry } from '../../../services/telemetry';
-import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast, CodeBlock, Collapsible } from '../../ui';
+import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast, CodeBlock, Collapsible } from '@config-studio/ui';
 
 interface AuditTabProps {
   t: any;

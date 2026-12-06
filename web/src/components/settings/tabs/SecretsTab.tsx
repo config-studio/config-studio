@@ -38,7 +38,7 @@ import {
   Callout,
   copyToClipboard,
   showGlobalToast,
-} from '../../ui';
+} from '@config-studio/ui';
 import { SecretCard } from '../secrets/SecretCard';
 import { SecretEditModal } from '../secrets/SecretEditModal';
 import { VaultUnlockModal } from '../secrets/VaultUnlockModal';
