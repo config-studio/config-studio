@@ -117,24 +117,36 @@ func executeLocalCommand(ctx context.Context, command string, env map[string]str
 }
 
 func (m *ClientManager) executeRemoteSSHCommand(ctx context.Context, cfg *Config, command string, req *ExecRequest, start time.Time) (*ExecResult, error) {
-	client, err := m.Dial(ctx, cfg)
-	if err != nil {
-		return &ExecResult{
-			ExitCode:   -1,
-			DurationMs: time.Since(start).Milliseconds(),
-			Error:      fmt.Sprintf("SSH connection failed: %v", err),
-		}, nil
-	}
-	defer client.Close()
+	var client *gossh.Client
+	var release func(bool)
+	var session *gossh.Session
+	var err error
 
-	session, err := client.NewSession()
-	if err != nil {
-		return &ExecResult{
-			ExitCode:   -1,
-			DurationMs: time.Since(start).Milliseconds(),
-			Error:      fmt.Sprintf("Failed to create SSH session: %v", err),
-		}, nil
+	for attempt := 0; attempt < 2; attempt++ {
+		client, release, err = m.Acquire(ctx, cfg)
+		if err != nil {
+			return &ExecResult{
+				ExitCode:   -1,
+				DurationMs: time.Since(start).Milliseconds(),
+				Error:      fmt.Sprintf("SSH connection failed: %v", err),
+			}, nil
+		}
+
+		session, err = client.NewSession()
+		if err != nil {
+			release(true)
+			if attempt == 0 {
+				continue
+			}
+			return &ExecResult{
+				ExitCode:   -1,
+				DurationMs: time.Since(start).Milliseconds(),
+				Error:      fmt.Sprintf("Failed to create SSH session: %v", err),
+			}, nil
+		}
+		break
 	}
+	defer release(false)
 	defer session.Close()
 
 	// Set environment variables if supported

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"config-studio/internal/ssh"
@@ -12,9 +11,8 @@ func (s *Server) handleSSHWebSocket(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSSHTest(w http.ResponseWriter, r *http.Request) {
-	var cfg ssh.Config
-	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	cfg, ok := decodeJSON[ssh.Config](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -23,9 +21,8 @@ func (s *Server) handleSSHTest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSSHExec(w http.ResponseWriter, r *http.Request) {
-	var req ssh.ExecRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.ExecRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -74,10 +71,12 @@ func (s *Server) handleSSHExec(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSSHGenerateKey(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeOptionalJSON[struct {
 		Comment string `json:"comment"`
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
+		return
 	}
-	_ = json.NewDecoder(r.Body).Decode(&req)
 
 	kp, err := ssh.GenerateEd25519KeyPair(req.Comment)
 	if err != nil {
@@ -89,9 +88,8 @@ func (s *Server) handleSSHGenerateKey(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPList(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -108,9 +106,8 @@ func (s *Server) handleSFTPList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPRead(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -134,9 +131,8 @@ func (s *Server) handleSFTPRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPWrite(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxFileBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -154,9 +150,8 @@ func (s *Server) handleSFTPWrite(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPStat(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -170,9 +165,8 @@ func (s *Server) handleSFTPStat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPMkdir(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -188,9 +182,8 @@ func (s *Server) handleSFTPMkdir(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPDelete(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -206,9 +199,8 @@ func (s *Server) handleSFTPDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPRename(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -225,9 +217,8 @@ func (s *Server) handleSFTPRename(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSFTPBatchRead(w http.ResponseWriter, r *http.Request) {
-	var req ssh.SFTPBatchReadRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[ssh.SFTPBatchReadRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

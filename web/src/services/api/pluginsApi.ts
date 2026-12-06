@@ -65,11 +65,11 @@ export const pluginsApi = {
     return data.pending;
   },
 
-  async inspectPluginUrl(url: string): Promise<PendingInstall> {
+  async inspectPluginUrl(url: string, sha256?: string): Promise<PendingInstall> {
     const res = await webFetch('/api/plugins/inspect/url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, ...(sha256 ? { sha256 } : {}) }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));

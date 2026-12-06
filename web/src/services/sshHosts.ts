@@ -1,4 +1,5 @@
 import { SSHHost } from '../types';
+import { webFetch } from './api/client';
 
 const HOSTS_STORAGE_KEY = 'cs_ssh_hosts_v1';
 const LAST_HOST_KEY = 'cs_ssh_last_host_id';
@@ -46,9 +47,7 @@ class SSHHostService {
     if (this.isFetching) return this.cachedHosts || [];
     this.isFetching = true;
     try {
-      const res = await fetch('/api/hosts', {
-        headers: { 'X-ConfigStudio-Web': '1' },
-      });
+      const res = await webFetch('/api/hosts');
       if (res.ok) {
         const data: SSHHost[] = await res.json();
         this.cachedHosts = Array.isArray(data) ? data : [];
@@ -108,11 +107,10 @@ class SSHHostService {
 
     // Persist to Core Host Storage
     try {
-      const res = await fetch('/api/hosts', {
+      const res = await webFetch('/api/hosts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-ConfigStudio-Web': '1',
         },
         body: JSON.stringify(host),
       });
@@ -130,9 +128,8 @@ class SSHHostService {
     this.notify();
 
     try {
-      await fetch(`/api/hosts/${encodeURIComponent(id)}`, {
+      await webFetch(`/api/hosts/${encodeURIComponent(id)}`, {
         method: 'DELETE',
-        headers: { 'X-ConfigStudio-Web': '1' },
       });
     } catch (e) {
       console.error('[SSHHostService] Server delete failed:', e);
@@ -175,19 +172,16 @@ class SSHHostService {
 
   // OpenSSH Interoperability APIs
   public async exportOpenSSH(): Promise<string> {
-    const res = await fetch('/api/hosts/export/openssh', {
-      headers: { 'X-ConfigStudio-Web': '1' },
-    });
+    const res = await webFetch('/api/hosts/export/openssh');
     if (!res.ok) throw new Error('Failed to export OpenSSH configuration');
     return res.text();
   }
 
   public async importOpenSSH(content: string): Promise<any> {
-    const res = await fetch('/api/hosts/import/openssh', {
+    const res = await webFetch('/api/hosts/import/openssh', {
       method: 'POST',
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
-        'X-ConfigStudio-Web': '1',
       },
       body: content,
     });
@@ -202,11 +196,10 @@ class SSHHostService {
 
   // Portable Secrets Vault & Full Fleet Backup APIs
   public async exportPortableSecrets(passphrase: string): Promise<Blob> {
-    const res = await fetch('/api/secrets/export-portable', {
+    const res = await webFetch('/api/secrets/export-portable', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-ConfigStudio-Web': '1',
       },
       body: JSON.stringify({ passphrase }),
     });
@@ -218,12 +211,11 @@ class SSHHostService {
   }
 
   public async importPortableSecrets(file: Blob, passphrase: string): Promise<any> {
-    const res = await fetch('/api/secrets/import-portable', {
+    const res = await webFetch('/api/secrets/import-portable', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
         'X-Passphrase': passphrase,
-        'X-ConfigStudio-Web': '1',
       },
       body: file,
     });

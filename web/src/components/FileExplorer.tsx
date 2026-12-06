@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, Suspense } from 'react';
 import {
   Folder,
   FolderPlus,
@@ -35,8 +35,12 @@ import { buildFileContextMenuItems } from './explorer/useFileContextMenu';
 import { contextMenuRegistry } from '../services/contextMenuRegistry';
 import { SftpSendModal } from './sftp/SftpSendModal';
 import { SftpTreeExplorer } from './sftp/SftpTreeExplorer';
-import { SftpDualPaneModal } from './sftp/SftpDualPaneModal';
 import { sshHostService } from '../services/sshHosts';
+
+const SftpDualPaneModal = React.lazy(() =>
+  import('./sftp/SftpDualPaneModal').then((m) => ({ default: m.SftpDualPaneModal }))
+);
+const DIR_RENDER_BATCH = 300;
 import { showGlobalToast, openConfirmDialog, openPromptDialog } from './ui';
 
 interface FileExplorerProps {
@@ -110,6 +114,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   ], [(t as any).workspacesShort, hostsCount]);
   const [isDragging, setIsDragging] = useState(false);
   const [collapsedRoots, setCollapsedRoots] = useState<Record<string, boolean>>({});
+  const [dirRenderLimits, setDirRenderLimits] = useState<Record<string, number>>({});
   const [contextMenuState, setContextMenuState] = useState<{
     x: number;
     y: number;
@@ -386,43 +391,50 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
             {t.emptyFolder || 'Папка пуста'}
           </div>
         ) : (
-          wsItems.map((item) => {
-            const itemKey = item.fullRelPath || (item.root ? `${item.root}:${item.path}` : item.path);
-            const isInMultiSelect = selectedFiles.some(
-              (f) => f.path === item.path && (f.root || 'default') === ws.id
-            );
-            const isSelected = selectedFilePath === itemKey || selectedFilePath === item.path || isInMultiSelect;
-
+          (() => {
+            const dirKey = `${ws.id}:${wsDir}`;
+            const limit = dirRenderLimits[dirKey] || DIR_RENDER_BATCH;
+            const visibleItems = wsItems.slice(0, limit);
+            const remaining = wsItems.length - visibleItems.length;
             return (
-              <div
-                key={itemKey}
-                onClick={(e) => {
-                  setSelectedRootId(ws.id);
-                  if ((e.ctrlKey || e.metaKey) && !item.isDir) {
-                    e.stopPropagation();
-                    setSelectedFiles((prev) => {
-                      const exists = prev.some((f) => f.path === item.path && (f.root || 'default') === ws.id);
-                      if (exists) {
-                        return prev.filter((f) => !(f.path === item.path && (f.root || 'default') === ws.id));
-                      }
-                      return [...prev, { path: item.path, name: item.name, isDir: item.isDir, root: ws.id }];
-                    });
-                    return;
-                  }
+              <>
+                {visibleItems.map((item) => {
+                  const itemKey = item.fullRelPath || (item.root ? `${item.root}:${item.path}` : item.path);
+                  const isInMultiSelect = selectedFiles.some(
+                    (f) => f.path === item.path && (f.root || 'default') === ws.id
+                  );
+                  const isSelected = selectedFilePath === itemKey || selectedFilePath === item.path || isInMultiSelect;
 
-                  if (item.isDir) {
-                    setSelectedFiles([]);
-                    onNavigateDir(item.path, ws.id);
-                  } else {
-                    setSelectedFiles([{ path: item.path, name: item.name, isDir: item.isDir, root: ws.id }]);
-                    onSelectFile(item.path, ws.id);
-                    onCloseMobileDrawer?.();
-                  }
-                }}
-                onDragOver={item.isDir && !ws.readOnly ? (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                } : undefined}
+                  return (
+                    <div
+                      key={itemKey}
+                      onClick={(e) => {
+                        setSelectedRootId(ws.id);
+                        if ((e.ctrlKey || e.metaKey) && !item.isDir) {
+                          e.stopPropagation();
+                          setSelectedFiles((prev) => {
+                            const exists = prev.some((f) => f.path === item.path && (f.root || 'default') === ws.id);
+                            if (exists) {
+                              return prev.filter((f) => !(f.path === item.path && (f.root || 'default') === ws.id));
+                            }
+                            return [...prev, { path: item.path, name: item.name, isDir: item.isDir, root: ws.id }];
+                          });
+                          return;
+                        }
+
+                        if (item.isDir) {
+                          setSelectedFiles([]);
+                          onNavigateDir(item.path, ws.id);
+                        } else {
+                          setSelectedFiles([{ path: item.path, name: item.name, isDir: item.isDir, root: ws.id }]);
+                          onSelectFile(item.path, ws.id);
+                          onCloseMobileDrawer?.();
+                        }
+                      }}
+                      onDragOver={item.isDir && !ws.readOnly ? (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      } : undefined}
                 onDrop={item.isDir && !ws.readOnly ? (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -486,7 +498,24 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                 )}
               </div>
             );
-          })
+          })}
+                {remaining > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDirRenderLimits((prev) => ({
+                        ...prev,
+                        [dirKey]: (prev[dirKey] || DIR_RENDER_BATCH) + DIR_RENDER_BATCH,
+                      }))
+                    }
+                    className="w-full mt-1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-accent hover:bg-accent/10 border border-dashed border-accent/30 transition-colors"
+                  >
+                    Показать ещё {Math.min(DIR_RENDER_BATCH, remaining)} (осталось {remaining})
+                  </button>
+                )}
+              </>
+            );
+          })()
         )}
       </div>
     );
@@ -807,21 +836,23 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 
       {/* SFTP Dual-Pane File Manager Modal */}
       {dualPaneTarget && (
-        <SftpDualPaneModal
-          key={`${dualPaneTarget.host?.id || 'local'}-${dualPaneTarget.path}`}
-          isOpen={Boolean(dualPaneTarget)}
-          onClose={() => setDualPaneTarget(null)}
-          initialHost={dualPaneTarget.host}
-          initialPath={dualPaneTarget.path}
-          workspaces={workspaces}
-          activeRootId={activeRootId}
-          onOpenFile={(host, path) => {
-            setDualPaneTarget(null);
-            if (host) onOpenSftpFile?.(host, path);
-            else onSelectFile(path, activeRootId);
-          }}
-          settings={settings}
-        />
+        <Suspense fallback={null}>
+          <SftpDualPaneModal
+            key={`${dualPaneTarget.host?.id || 'local'}-${dualPaneTarget.path}`}
+            isOpen={Boolean(dualPaneTarget)}
+            onClose={() => setDualPaneTarget(null)}
+            initialHost={dualPaneTarget.host}
+            initialPath={dualPaneTarget.path}
+            workspaces={workspaces}
+            activeRootId={activeRootId}
+            onOpenFile={(host, path) => {
+              setDualPaneTarget(null);
+              if (host) onOpenSftpFile?.(host, path);
+              else onSelectFile(path, activeRootId);
+            }}
+            settings={settings}
+          />
+        </Suspense>
       )}
     </aside>
   );

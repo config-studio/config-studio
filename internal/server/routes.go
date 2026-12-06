@@ -161,8 +161,8 @@ func (s *Server) setupRoutes() {
 		})
 	})
 
-	// Wrap API with Auth check
-	apiHandler := s.authMiddleware(mux)
+	// Wrap API with Auth check and body limit guard
+	apiHandler := s.authMiddleware(bodyLimitMiddleware(mux))
 
 	// SPA & Static Files
 	if s.cfg.WebFS != nil {

@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"config-studio/internal/audit"
@@ -14,9 +13,8 @@ func (s *Server) handleListSources(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAddSource(w http.ResponseWriter, r *http.Request) {
-	var src plugin.Source
-	if err := json.NewDecoder(r.Body).Decode(&src); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	src, ok := decodeJSON[plugin.Source](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -53,9 +51,8 @@ func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var update plugin.Source
-	if err := json.NewDecoder(r.Body).Decode(&update); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	update, ok := decodeJSON[plugin.Source](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

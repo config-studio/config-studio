@@ -1,11 +1,12 @@
-import React from 'react';
-import { SettingsModal } from './SettingsModal';
-import { FilePropertiesModal } from './FilePropertiesModal';
+import React, { Suspense } from 'react';
 import { CommandConfirmModal } from './CommandConfirmModal';
-import { PreSaveGuardModal } from './PreSaveGuardModal';
-import { AddWorkspaceModal } from './AddWorkspaceModal';
 import { Settings, OpenFile, GuardIssue, WorkspaceRoot, SSHHost } from '../types';
 import { SettingsTab } from './settings/types';
+
+const SettingsModal = React.lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const FilePropertiesModal = React.lazy(() => import('./FilePropertiesModal').then((m) => ({ default: m.FilePropertiesModal })));
+const PreSaveGuardModal = React.lazy(() => import('./PreSaveGuardModal').then((m) => ({ default: m.PreSaveGuardModal })));
+const AddWorkspaceModal = React.lazy(() => import('./AddWorkspaceModal').then((m) => ({ default: m.AddWorkspaceModal })));
 
 interface AppModalsProps {
   settings: Settings;
@@ -72,27 +73,35 @@ export const AppModals: React.FC<AppModalsProps> = ({
   return (
     <>
       {/* Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        onReloadSettings={onReloadSettings}
-        onReloadPlugins={onReloadPlugins}
-        onUploadIcon={onUploadIcon}
-        initialTab={settingsTab}
-        onOpenTerminal={onOpenTerminal}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            settings={settings}
+            onSaveSettings={onSaveSettings}
+            onReloadSettings={onReloadSettings}
+            onReloadPlugins={onReloadPlugins}
+            onUploadIcon={onUploadIcon}
+            initialTab={settingsTab}
+            onOpenTerminal={onOpenTerminal}
+          />
+        </Suspense>
+      )}
 
       {/* File Properties & History Modal */}
-      <FilePropertiesModal
-        isOpen={isPropertiesOpen}
-        onClose={() => setIsPropertiesOpen(false)}
-        file={currentFile}
-        settings={settings}
-        onRestoreRevision={onRestoreRevision}
-        onOpenTimeMachine={onOpenTimeMachine}
-      />
+      {isPropertiesOpen && (
+        <Suspense fallback={null}>
+          <FilePropertiesModal
+            isOpen={isPropertiesOpen}
+            onClose={() => setIsPropertiesOpen(false)}
+            file={currentFile}
+            settings={settings}
+            onRestoreRevision={onRestoreRevision}
+            onOpenTimeMachine={onOpenTimeMachine}
+          />
+        </Suspense>
+      )}
 
       {/* Sensitive Command Confirmation Modal */}
       <CommandConfirmModal
@@ -109,26 +118,34 @@ export const AppModals: React.FC<AppModalsProps> = ({
       />
 
       {/* Structure Guard / Pre-Save Guard Modal */}
-      <PreSaveGuardModal
-        isOpen={isPreSaveGuardOpen}
-        issue={preSaveGuardIssue}
-        filePath={currentFile?.path || ''}
-        isSaving={isSaving}
-        onClose={onCloseGuardModal}
-        onForceSave={onForceSave}
-      />
+      {isPreSaveGuardOpen && (
+        <Suspense fallback={null}>
+          <PreSaveGuardModal
+            isOpen={isPreSaveGuardOpen}
+            issue={preSaveGuardIssue}
+            filePath={currentFile?.path || ''}
+            isSaving={isSaving}
+            onClose={onCloseGuardModal}
+            onForceSave={onForceSave}
+          />
+        </Suspense>
+      )}
 
       {/* Add / Edit Workspace Modal */}
-      <AddWorkspaceModal
-        isOpen={isAddWorkspaceOpen}
-        onClose={() => {
-          setIsAddWorkspaceOpen(false);
-          setEditingWorkspace(null);
-        }}
-        onSave={onSaveWorkspace}
-        editingWorkspace={editingWorkspace}
-        settings={settings}
-      />
+      {isAddWorkspaceOpen && (
+        <Suspense fallback={null}>
+          <AddWorkspaceModal
+            isOpen={isAddWorkspaceOpen}
+            onClose={() => {
+              setIsAddWorkspaceOpen(false);
+              setEditingWorkspace(null);
+            }}
+            onSave={onSaveWorkspace}
+            editingWorkspace={editingWorkspace}
+            settings={settings}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

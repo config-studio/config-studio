@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,9 +13,9 @@ func (s *Server) handleLogsStream(w http.ResponseWriter, r *http.Request) {
 	var opts logs.StreamOptions
 
 	if r.Method == http.MethodPost {
-		// Read from JSON body
-		if err := json.NewDecoder(r.Body).Decode(&opts); err != nil {
-			jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		var ok bool
+		opts, ok = decodeJSON[logs.StreamOptions](w, r, maxJSONBodyBytes)
+		if !ok {
 			return
 		}
 	} else {

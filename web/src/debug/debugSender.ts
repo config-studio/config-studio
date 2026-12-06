@@ -1,4 +1,5 @@
 import { DebugEvent } from './types';
+import { webFetch } from '../services/api/client';
 
 function getDebugHost(): string {
   if (typeof window !== 'undefined' && window.location && window.location.hostname) {
@@ -17,11 +18,10 @@ export async function checkDebugServerHealth(): Promise<boolean> {
 
   // 1. Check via Core reverse proxy
   try {
-    const res = await fetch('/api/debug/health', {
+    const res = await webFetch('/api/debug/health', {
       method: 'GET',
       headers: {
         'Accept': 'application/json',
-        'X-ConfigStudio-Web': '1',
       },
     });
     if (res.ok) {
@@ -49,11 +49,10 @@ export function sendDebugEvent(evt: DebugEvent) {
     const payload = JSON.stringify(evt);
 
     // 1. Send via core proxy (/api/debug/events) — same origin, zero CORS/firewall issues
-    fetch('/api/debug/events', {
+    webFetch('/api/debug/events', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-ConfigStudio-Web': '1',
       },
       body: payload,
     }).catch(() => {

@@ -40,13 +40,26 @@ func NewServer(cfg *Config, version string, optMetadata ...string) *Server {
 	s.registerRoutes(mux)
 
 	s.srv = &http.Server{
-		Addr:         fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
-		Handler:      s.corsMiddleware(mux),
-		ReadTimeout:  30 * time.Second,
-		WriteTimeout: 60 * time.Second,
+		Addr:              fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
+		Handler:           s.corsMiddleware(agentBodyLimitMiddleware(mux)),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	return s
+}
+
+func agentBodyLimitMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		limit := int64(2 << 20) // 2 MB
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/fs/file") {
+			limit = 64 << 20 // 64 MB
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) registerRoutes(mux *http.ServeMux) {

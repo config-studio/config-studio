@@ -130,8 +130,8 @@ func TestServer_SandboxEvalEndpoint(t *testing.T) {
 	recHuge := httptest.NewRecorder()
 	srv.ServeHTTP(recHuge, reqHuge)
 
-	if recHuge.Code != http.StatusBadRequest {
-		t.Errorf("expected 400 for payload exceeding 2MB, got %d: %s", recHuge.Code, recHuge.Body.String())
+	if recHuge.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("expected 413 for payload exceeding 2MB, got %d: %s", recHuge.Code, recHuge.Body.String())
 	}
 
 	// 5. Audit log check

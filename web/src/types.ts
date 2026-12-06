@@ -77,6 +77,8 @@ export interface PendingInstall {
   tempKey: string;
   manifest: PluginManifest;
   isOfficial: boolean;
+  sha256?: string;
+  checksumVerified?: boolean;
   dependencyIssues?: DependencyIssue[];
   createdAt: string;
 }
@@ -300,6 +302,8 @@ export interface CatalogItem {
   enabled: boolean;
   icon?: string;
   tags?: string[];
+  sha256?: string;
+  checksumVerified?: boolean;
   locales?: Record<string, { name?: string; description?: string }>;
 }
 

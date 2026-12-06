@@ -352,6 +352,37 @@ export const PluginConsentModal: React.FC<PluginConsentModalProps> = ({
           )}
         </div>
 
+        {/* SHA-256 Checksum Verification Status */}
+        {pending.checksumVerified === true && (
+          <Callout
+            variant="success"
+            title={isEn ? 'SHA-256 Verified' : 'Контрольная сумма SHA-256 подтверждена'}
+            icon={<ShieldCheck size={15} className="shrink-0" />}
+          >
+            <span className="font-mono text-[11px] opacity-90">
+              {pending.sha256 ? `${pending.sha256.slice(0, 16)}…` : 'Verified'}
+            </span>
+          </Callout>
+        )}
+
+        {pending.checksumVerified === false && (
+          <Callout
+            variant="warning"
+            title={
+              isEn
+                ? 'Unverified checksum — SHA-256 not published by source'
+                : 'Контрольная сумма SHA-256 не опубликована источником — устанавливайте только если доверяете автору'
+            }
+            icon={<AlertTriangle size={15} className="shrink-0" />}
+          >
+            {pending.sha256 && (
+              <span className="font-mono text-[11px] opacity-90">
+                SHA-256: {pending.sha256.slice(0, 16)}…
+              </span>
+            )}
+          </Callout>
+        )}
+
         {/* Required Missing / Incompatible Dependencies Alert */}
         {hardIssues.length > 0 && (
           <Callout

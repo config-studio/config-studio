@@ -66,9 +66,8 @@ func (s *Server) handleGetFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleFSBatchRead(w http.ResponseWriter, r *http.Request) {
-	var req appfs.BatchReadRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request payload: "+err.Error())
+	req, ok := decodeJSON[appfs.BatchReadRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -143,16 +142,14 @@ func (s *Server) handleGetFileInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSaveFile(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Root    string `json:"root"`
 		Path    string `json:"path"`
 		Content string `json:"content"`
 		Backup  bool   `json:"backup"`
 		Force   bool   `json:"force"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	}](w, r, maxFileBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -224,13 +221,11 @@ func (s *Server) handleSaveFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleValidateGuard(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Path    string `json:"path"`
 		Content string `json:"content"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -243,14 +238,12 @@ func (s *Server) handleValidateGuard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateItem(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Root  string `json:"root"`
 		Path  string `json:"path"`
 		IsDir bool   `json:"isDir"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -279,13 +272,11 @@ func (s *Server) handleCreateItem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteItem(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Root string `json:"root"`
 		Path string `json:"path"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -313,14 +304,12 @@ func (s *Server) handleDeleteItem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRenameItem(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Root    string `json:"root"`
 		OldPath string `json:"oldPath"`
 		NewPath string `json:"newPath"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

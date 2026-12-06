@@ -185,8 +185,10 @@ func (s *Server) handleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req SelfUpdateRequest
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeOptionalJSON[SelfUpdateRequest](w, r, maxJSONBodyBytes)
+	if !ok {
+		return
+	}
 
 	downloadURL := strings.TrimSpace(req.DownloadURL)
 	if downloadURL == "" {

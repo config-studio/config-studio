@@ -12,14 +12,23 @@ import (
 	"time"
 )
 
-const maxMemoryEvents = 1000
+const (
+	maxMemoryEvents          = 1000
+	defaultMaxAuditFileBytes = 10 * 1024 * 1024 // 10 MB
+	defaultMaxAuditBackups   = 2
+	defaultStartupTailBytes  = 2 * 1024 * 1024 // 2 MB
+)
 
 // Logger handles structured append-only audit event logging and querying.
 type Logger struct {
-	filePath string
-	mu       sync.RWMutex
-	file     *os.File
-	ring     []Event // in-memory cache of recent events
+	filePath         string
+	mu               sync.RWMutex
+	file             *os.File
+	sizeBytes        int64
+	maxFileBytes     int64
+	maxBackups       int
+	startupTailBytes int64
+	ring             []Event // in-memory cache of recent events
 }
 
 // NewLogger initializes the audit logger using the specified data directory.
@@ -34,10 +43,19 @@ func NewLogger(dataDir string) (*Logger, error) {
 		return nil, fmt.Errorf("failed to open audit.jsonl: %w", err)
 	}
 
+	var initialSize int64
+	if info, statErr := file.Stat(); statErr == nil {
+		initialSize = info.Size()
+	}
+
 	l := &Logger{
-		filePath: auditPath,
-		file:     file,
-		ring:     make([]Event, 0, maxMemoryEvents),
+		filePath:         auditPath,
+		file:             file,
+		sizeBytes:        initialSize,
+		maxFileBytes:     defaultMaxAuditFileBytes,
+		maxBackups:       defaultMaxAuditBackups,
+		startupTailBytes: defaultStartupTailBytes,
+		ring:             make([]Event, 0, maxMemoryEvents),
 	}
 
 	// Warm-up in-memory cache from recent disk entries
@@ -54,7 +72,16 @@ func (l *Logger) loadRecentFromDisk() {
 	}
 	defer f.Close()
 
-	scanner := bufio.NewScanner(f)
+	var reader io.Reader = f
+	if info, statErr := f.Stat(); statErr == nil && l.startupTailBytes > 0 && info.Size() > l.startupTailBytes {
+		if _, seekErr := f.Seek(-l.startupTailBytes, io.SeekEnd); seekErr == nil {
+			br := bufio.NewReader(f)
+			_, _ = br.ReadBytes('\n') // discard potentially truncated first line
+			reader = br
+		}
+	}
+
+	scanner := bufio.NewScanner(reader)
 	buf := make([]byte, 64*1024)
 	scanner.Buffer(buf, 1024*1024)
 	var all []Event
@@ -130,10 +157,21 @@ func (l *Logger) Log(evt Event) error {
 		return fmt.Errorf("failed to marshal audit event: %w", err)
 	}
 
-	if _, err := l.file.Write(append(data, '\n')); err != nil {
+	line := append(data, '\n')
+	if l.maxFileBytes > 0 && l.sizeBytes+int64(len(line)) > l.maxFileBytes {
+		if rotErr := l.rotateLocked(); rotErr != nil {
+			return fmt.Errorf("failed to rotate audit log: %w", rotErr)
+		}
+	}
+
+	n, err := l.file.Write(line)
+	if err != nil {
 		return fmt.Errorf("failed to write audit event to disk: %w", err)
 	}
-	_ = l.file.Sync()
+	l.sizeBytes += int64(n)
+	if evt.Severity == SeverityError || evt.Severity == SeverityCritical {
+		_ = l.file.Sync()
+	}
 
 	// Append to in-memory buffer
 	if len(l.ring) >= maxMemoryEvents {
@@ -241,6 +279,38 @@ func (l *Logger) LogSystem(category, action, severity, target string, details ma
 		Target:   target,
 		Details:  details,
 	})
+}
+
+// rotateLocked rotates audit.jsonl -> audit.jsonl.1 -> audit.jsonl.2 while holding l.mu.
+func (l *Logger) rotateLocked() error {
+	if l.file != nil {
+		_ = l.file.Close()
+		l.file = nil
+	}
+
+	for i := l.maxBackups; i >= 1; i-- {
+		dst := fmt.Sprintf("%s.%d", l.filePath, i)
+		if i == l.maxBackups {
+			_ = os.Remove(dst)
+		}
+		var src string
+		if i == 1 {
+			src = l.filePath
+		} else {
+			src = fmt.Sprintf("%s.%d", l.filePath, i-1)
+		}
+		if _, err := os.Stat(src); err == nil {
+			_ = os.Rename(src, dst)
+		}
+	}
+
+	file, err := os.OpenFile(l.filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0640)
+	if err != nil {
+		return err
+	}
+	l.file = file
+	l.sizeBytes = 0
+	return nil
 }
 
 // Close closes the underlying audit file.

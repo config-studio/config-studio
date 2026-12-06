@@ -53,9 +53,8 @@ func (s *Server) handleUnlockSecrets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req unlockSecretsRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "Invalid request payload")
+	req, ok := decodeJSON[unlockSecretsRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -120,9 +119,8 @@ func (s *Server) handleGetSecret(w http.ResponseWriter, r *http.Request) {
 	settings := s.config.Get()
 	token := s.getSessionToken(r)
 
-	var req getSecretRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "Invalid request payload")
+	req, ok := decodeJSON[getSecretRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -190,9 +188,8 @@ func (s *Server) handleSaveSecret(w http.ResponseWriter, r *http.Request) {
 	settings := s.config.Get()
 	token := s.getSessionToken(r)
 
-	var item secrets.SecretItem
-	if err := json.NewDecoder(r.Body).Decode(&item); err != nil {
-		jsonError(w, http.StatusBadRequest, "Invalid request payload")
+	item, ok := decodeJSON[secrets.SecretItem](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

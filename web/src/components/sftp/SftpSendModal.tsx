@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { SSHHost, SFTPFileInfo } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
-import { api } from '../../services/api';
+import { api, toSftpHostPayload } from '../../services/api';
 import { Dropdown, DropdownOption, Modal, Button, Input, StatusBadge, Card, List, ListItem } from '@config-studio/ui';
 
 interface SftpSendModalProps {
@@ -96,14 +96,7 @@ export const SftpSendModal: React.FC<SftpSendModalProps> = ({
     setPickerLoading(true);
     try {
       const res = await api.sftpList({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user,
-        authType: activeHost.authType,
-        password: activeHost.password,
-        privateKey: activeHost.privateKey,
-        passphrase: activeHost.passphrase,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: dirPath,
       });
       setPickerEntries(res.entries.filter((e) => e.isDir));
@@ -160,14 +153,7 @@ export const SftpSendModal: React.FC<SftpSendModalProps> = ({
 
       // 3. Write via SFTP
       await api.sftpWrite({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user,
-        authType: activeHost.authType,
-        password: activeHost.password,
-        privateKey: activeHost.privateKey,
-        passphrase: activeHost.passphrase,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: targetFilePath,
         content: contentToSend,
         encoding: 'utf8',

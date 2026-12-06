@@ -1,4 +1,5 @@
 export * from './api/client';
+export { toSftpHostPayload } from './api/fsApi';
 import { systemApi } from './api/systemApi';
 import { fsApi } from './api/fsApi';
 import { pluginsApi } from './api/pluginsApi';

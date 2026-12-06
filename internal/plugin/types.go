@@ -103,6 +103,8 @@ type PendingInstall struct {
 	TempKey          string            `json:"tempKey"`
 	Manifest         Manifest          `json:"manifest"`
 	IsOfficial       bool              `json:"isOfficial"`
+	SHA256           string            `json:"sha256"`
+	ChecksumVerified bool              `json:"checksumVerified"`
 	DependencyIssues []DependencyIssue `json:"dependencyIssues,omitempty"`
 	TempDir          string            `json:"-"`
 	PluginDir        string            `json:"-"`

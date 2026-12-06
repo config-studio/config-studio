@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
 
@@ -53,11 +52,10 @@ func (s *Server) handleIngestAuditLogs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Events []audit.Event `json:"events"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

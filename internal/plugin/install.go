@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -22,8 +23,19 @@ import (
 
 var validPluginIDRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
+// InspectOptions configures optional checksum verification during plugin inspection.
+type InspectOptions struct {
+	ExpectedSHA256  string
+	RequireChecksum bool
+}
+
 // InspectZip extracts a zip or cspkg archive and inspects its manifest.
 func (m *Manager) InspectZip(r io.Reader, size int64, sourceURL string) (*PendingInstall, error) {
+	return m.InspectZipWithOptions(r, size, sourceURL, InspectOptions{})
+}
+
+// InspectZipWithOptions extracts a zip or cspkg archive, verifies SHA-256 if configured, and inspects its manifest.
+func (m *Manager) InspectZipWithOptions(r io.Reader, size int64, sourceURL string, opts InspectOptions) (*PendingInstall, error) {
 	const maxArchiveSize = 50 * 1024 * 1024
 	lr := io.LimitReader(r, maxArchiveSize+1)
 	data, err := io.ReadAll(lr)
@@ -32,6 +44,20 @@ func (m *Manager) InspectZip(r io.Reader, size int64, sourceURL string) (*Pendin
 	}
 	if len(data) > maxArchiveSize {
 		return nil, errors.New("archive exceeds maximum allowed size of 50MB")
+	}
+
+	sum := sha256.Sum256(data)
+	actualHex := hex.EncodeToString(sum[:])
+	expected := strings.TrimSpace(opts.ExpectedSHA256)
+	checksumVerified := false
+
+	if expected != "" {
+		if !strings.EqualFold(actualHex, expected) {
+			return nil, fmt.Errorf("security violation: package SHA-256 mismatch (expected %s, got %s)", expected, actualHex)
+		}
+		checksumVerified = true
+	} else if opts.RequireChecksum {
+		return nil, errors.New("security violation: official package is missing required SHA-256 checksum")
 	}
 
 	// Create a temporary extraction directory
@@ -175,6 +201,8 @@ func (m *Manager) InspectZip(r io.Reader, size int64, sourceURL string) (*Pendin
 		TempKey:          tempKey,
 		Manifest:         manifest,
 		IsOfficial:       isOfficial,
+		SHA256:           actualHex,
+		ChecksumVerified: checksumVerified,
 		DependencyIssues: m.CheckDependencies(manifest),
 		TempDir:          tmpDir,
 		PluginDir:        pluginDir,
@@ -192,6 +220,40 @@ func (m *Manager) InspectZip(r io.Reader, size int64, sourceURL string) (*Pendin
 
 // InspectURL downloads a zip, .cspkg package, or GitHub repo and inspects its manifest.
 func (m *Manager) InspectURL(rawURL string) (*PendingInstall, error) {
+	return m.InspectURLWithOptions(rawURL, InspectOptions{})
+}
+
+func isValidSHA256Hex(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(s)
+	return err == nil
+}
+
+func fetchCompanionSHA256(downloadURL string) string {
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Get(downloadURL + ".sha256")
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if err != nil {
+		return ""
+	}
+	fields := strings.Fields(string(body))
+	if len(fields) > 0 && isValidSHA256Hex(fields[0]) {
+		return strings.ToLower(fields[0])
+	}
+	return ""
+}
+
+// InspectURLWithOptions downloads a zip, .cspkg package, or GitHub repo and inspects its manifest with SHA-256 verification.
+func (m *Manager) InspectURLWithOptions(rawURL string, opts InspectOptions) (*PendingInstall, error) {
 	rawURL = strings.TrimSpace(rawURL)
 	if rawURL == "" {
 		return nil, errors.New("URL is required")
@@ -211,6 +273,12 @@ func (m *Manager) InspectURL(rawURL string) (*PendingInstall, error) {
 		downloadURL = clean + "/archive/refs/heads/main.zip"
 	}
 
+	if strings.TrimSpace(opts.ExpectedSHA256) == "" && strings.HasSuffix(strings.ToLower(downloadURL), ".cspkg") {
+		if companion := fetchCompanionSHA256(downloadURL); companion != "" {
+			opts.ExpectedSHA256 = companion
+		}
+	}
+
 	client := &http.Client{Timeout: 60 * time.Second}
 	resp, err := client.Get(downloadURL)
 	if err != nil {
@@ -223,7 +291,7 @@ func (m *Manager) InspectURL(rawURL string) (*PendingInstall, error) {
 		resp2, err2 := client.Get(masterURL)
 		if err2 == nil && resp2.StatusCode == http.StatusOK {
 			defer resp2.Body.Close()
-			return m.InspectZip(resp2.Body, resp2.ContentLength, rawURL)
+			return m.InspectZipWithOptions(resp2.Body, resp2.ContentLength, rawURL, opts)
 		}
 	}
 
@@ -231,7 +299,7 @@ func (m *Manager) InspectURL(rawURL string) (*PendingInstall, error) {
 		return nil, fmt.Errorf("download failed with HTTP %d: %s", resp.StatusCode, resp.Status)
 	}
 
-	return m.InspectZip(resp.Body, resp.ContentLength, rawURL)
+	return m.InspectZipWithOptions(resp.Body, resp.ContentLength, rawURL, opts)
 }
 
 // ConfirmInstall finalizes plugin installation after user consent.
@@ -322,7 +390,12 @@ func (m *Manager) InstallFromZip(r io.Reader, size int64) (*Plugin, error) {
 
 // InstallFromURL downloads a zip or GitHub repo and installs it directly.
 func (m *Manager) InstallFromURL(rawURL string) (*Plugin, error) {
-	pending, err := m.InspectURL(rawURL)
+	return m.InstallFromURLWithOptions(rawURL, InspectOptions{})
+}
+
+// InstallFromURLWithOptions downloads a zip, .cspkg, or GitHub repo, verifies SHA-256 if configured, and installs it.
+func (m *Manager) InstallFromURLWithOptions(rawURL string, opts InspectOptions) (*Plugin, error) {
+	pending, err := m.InspectURLWithOptions(rawURL, opts)
 	if err != nil {
 		return nil, err
 	}

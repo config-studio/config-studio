@@ -1,17 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Package,
-  Sparkles,
   RefreshCw,
   Trash2,
-  Download,
-  FileArchive,
   Link2,
-  Upload,
-  FolderOpen,
   AlertTriangle,
-  Check,
-  CheckCircle2,
   Zap,
   Layers,
   Settings as SettingsIcon,
@@ -20,21 +13,17 @@ import { PluginItem, CatalogItem, PendingInstall } from '../../../types';
 import { api } from '../../../services/api';
 import { getPluginName, getPluginDescription } from '../../../utils/i18n';
 import { PluginConsentModal } from '../../PluginConsentModal';
+import { PluginCatalogSection } from '../plugins/PluginCatalogSection';
+import { PluginManualInstallCard } from '../plugins/PluginManualInstallCard';
 import {
-  Card,
-  Input,
   Button,
+  Card,
   Toggle,
   Badge,
   ConfirmModal,
-  EmptyState,
   SectionHeader,
-  PillTabs,
-  Dropzone,
-  Callout,
   IconButton,
   List,
-  ListItem,
   ScrollArea,
   showGlobalToast,
 } from '../../ui';
@@ -239,7 +228,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
     if (!item.downloadUrl) return;
     setInstallingCatalogId(item.id);
     try {
-      const pending = await api.inspectPluginUrl(item.downloadUrl);
+      const pending = await api.inspectPluginUrl(item.downloadUrl, item.sha256);
       setPendingInstall(pending);
     } catch (err: any) {
       showGlobalToast(`Ошибка проверки плагина: ${err.message}`, 'error');
@@ -523,170 +512,32 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({
       </div>
 
       {/* Official & Remote Plugins Catalog */}
-      <Card className="p-4 space-y-3">
-        <SectionHeader
-          icon={<Sparkles size={14} />}
-          title={t.catalogTitle}
-          subtitle={t.catalogSubtitle}
-          rightElement={
-            <IconButton
-              variant="ghost"
-              size="sm"
-              onClick={handleRefreshAll}
-              title={t.refreshCatalogTooltip}
-              loading={isLoadingCatalog || isLoadingPlugins}
-              icon={<RefreshCw size={13} />}
-            />
-          }
-        />
-
-        <List
-          variant="cards"
-          loading={isLoadingCatalog}
-          loadingText={t.catalogLoading}
-          isEmpty={catalogItems.length === 0}
-          emptyTitle={t.catalogEmpty}
-        >
-          {catalogItems.map((catItem) => {
-            const isInstalled = pluginsList.some((p) => p.id === catItem.id);
-            const isInstallingThis = installingCatalogId === catItem.id;
-            const installed = isInstalled ? pluginsList.find((p) => p.id === catItem.id) : undefined;
-            const hasUpdate = Boolean(installed && semverCompare(catItem.version, installed.version) > 0);
-
-            return (
-              <ListItem
-                key={catItem.id}
-                title={catItem.name}
-                subtitle={catItem.description}
-                badges={
-                  <>
-                    <Badge variant="neutral" size="sm">
-                      v{catItem.version}
-                    </Badge>
-                    {catItem.official && (
-                      <Badge variant="info" size="sm">
-                        {t.catalogOfficialBadge}
-                      </Badge>
-                    )}
-                  </>
-                }
-                actions={
-                  isInstalled ? (
-                    hasUpdate ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="h-7 px-2.5 text-xs gap-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white border-0 shadow-sm leading-none whitespace-nowrap"
-                        onClick={() => handleInspectCatalogItem(catItem)}
-                        disabled={isInstallingThis || isInstalling}
-                        loading={isInstallingThis}
-                        icon={<RefreshCw size={12} className={`shrink-0 ${isInstallingThis ? 'animate-spin' : ''}`} />}
-                      >
-                        {isInstallingThis
-                          ? t.installing
-                          : language === 'en'
-                          ? `Update to v${catItem.version}`
-                          : `Обновить до v${catItem.version}`}
-                      </Button>
-                    ) : (
-                      <Badge variant="success" size="sm" icon={<CheckCircle2 size={13} />}>
-                        {t.catalogInstalled}
-                      </Badge>
-                    )
-                  ) : (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => handleInspectCatalogItem(catItem)}
-                      disabled={isInstallingThis || isInstalling}
-                      loading={isInstallingThis}
-                      icon={<Download size={13} />}
-                    >
-                      {isInstallingThis ? t.installing : t.installCatalogBtn}
-                    </Button>
-                  )
-                }
-              />
-            );
-          })}
-        </List>
-      </Card>
+      <PluginCatalogSection
+        catalogItems={catalogItems}
+        pluginsList={pluginsList}
+        isLoadingCatalog={isLoadingCatalog}
+        isLoadingPlugins={isLoadingPlugins}
+        installingCatalogId={installingCatalogId}
+        isInstalling={isInstalling}
+        language={language}
+        t={t}
+        onRefreshAll={handleRefreshAll}
+        onInspectCatalogItem={handleInspectCatalogItem}
+      />
 
       {/* Install New Plugin Section (Zip vs URL) */}
-      <Card className="p-4 space-y-3">
-        <SectionHeader
-          icon={<Upload size={14} />}
-          title={t.installPlugin}
-        />
-
-        <div className="pb-1">
-          <PillTabs
-            items={[
-              { id: 'zip', label: t.installZipTab, icon: <FileArchive size={13} /> },
-              { id: 'url', label: t.installUrlTab, icon: <Link2 size={13} /> },
-            ]}
-            activeId={installTab}
-            onChange={(id) => setInstallTab(id as 'zip' | 'url')}
-            variant="segmented"
-            size="sm"
-            className="w-full sm:w-auto"
-          />
-        </div>
-
-        {/* Method 1: Zip/CSPKG file dropzone */}
-        {installTab === 'zip' && (
-          <Dropzone
-            accept=".zip,.cspkg"
-            title={t.dropZipHere}
-            subtitle={t.orClickToUploadZip}
-            onFileSelected={handleZipFile}
-            loading={isInstalling}
-          />
-        )}
-
-        {/* Method 2: URL / GitHub input */}
-        {installTab === 'url' && (
-          <div className="space-y-2">
-            <div className="flex items-center space-x-2">
-              <div className="flex-1">
-                <Input
-                  value={installUrl}
-                  onChange={(e) => setInstallUrl(e.target.value)}
-                  placeholder={t.pluginUrlPlaceholder}
-                />
-              </div>
-              <Button
-                variant="primary"
-                size="md"
-                onClick={handleInstallFromUrl}
-                disabled={isInstalling || !installUrl.trim()}
-                loading={isInstalling}
-              >
-                {t.installBtn}
-              </Button>
-            </div>
-            <p className="text-[10px] text-gray-400">
-              {t.githubUrlTip}
-            </p>
-          </div>
-        )}
-
-        {/* Method 3: Hint on direct placement */}
-        <div className="flex items-start space-x-2 pt-2 border-t border-base-border text-[11px] text-gray-400">
-          <FolderOpen size={14} className="mt-0.5 shrink-0 text-accent" />
-          <span>{t.directPlacementTip}</span>
-        </div>
-
-        {/* Feedback message */}
-        {installMsg && (
-          <Callout
-            variant={installMsg.isError ? 'error' : 'success'}
-            onClose={() => setInstallMsg(null)}
-          >
-            {installMsg.text}
-          </Callout>
-        )}
-      </Card>
+      <PluginManualInstallCard
+        installTab={installTab}
+        setInstallTab={setInstallTab}
+        installUrl={installUrl}
+        setInstallUrl={setInstallUrl}
+        isInstalling={isInstalling}
+        installMsg={installMsg}
+        setInstallMsg={setInstallMsg}
+        onZipFile={handleZipFile}
+        onInstallFromUrl={handleInstallFromUrl}
+        t={t}
+      />
 
       <PluginConsentModal
         isOpen={!!pendingInstall}

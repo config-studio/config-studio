@@ -134,3 +134,10 @@ func (s *Server) getProxyClient() *http.Client {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
 }
+
+// Shutdown releases background resources held by the server (e.g. pooled SSH connections).
+func (s *Server) Shutdown() {
+	if s != nil && s.ssh != nil {
+		_ = s.ssh.Close()
+	}
+}

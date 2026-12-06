@@ -4,8 +4,24 @@ import {
   FileInfo,
   GuardIssue,
   GuardValidationResult,
+  SSHHost,
 } from '../../types';
 import { webFetch, PreSaveGuardError, remoteEndpoint } from './client';
+import { sshHostService } from '../sshHosts';
+
+export function toSftpHostPayload(host: SSHHost) {
+  return {
+    host: host.host,
+    port: host.port || 22,
+    user: host.user || 'root',
+    authType: host.authType,
+    password: host.password,
+    privateKey: host.privateKey,
+    passphrase: host.passphrase,
+    identityId: host.identityId,
+    jumpHost: host.jumpHostId ? sshHostService.get(host.jumpHostId) : undefined,
+  };
+}
 
 export const fsApi = {
   async getWorkspaces(): Promise<{ workspaces: WorkspaceRoot[]; defaultRoot: string }> {

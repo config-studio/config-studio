@@ -23,9 +23,8 @@ func (s *Server) handleExportPortableSecrets(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	var req exportPortableRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[exportPortableRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -132,9 +131,8 @@ type FullMigrationResult struct {
 }
 
 func (s *Server) handleExportFullMigration(w http.ResponseWriter, r *http.Request) {
-	var req exportPortableRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[exportPortableRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

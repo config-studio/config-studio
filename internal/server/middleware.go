@@ -4,6 +4,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -13,6 +16,72 @@ import (
 
 	"config-studio/internal/config"
 )
+
+const (
+	maxJSONBodyBytes = 2 << 20  // 2 MB
+	maxFileBodyBytes = 64 << 20 // 64 MB
+)
+
+func decodeJSON[T any](w http.ResponseWriter, r *http.Request, maxBytes int64) (T, bool) {
+	var zero T
+	if maxBytes <= 0 {
+		maxBytes = maxJSONBodyBytes
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	var req T
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			jsonError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("request body exceeds limit of %d bytes", maxBytes))
+			return zero, false
+		}
+		jsonError(w, http.StatusBadRequest, "invalid JSON payload: "+err.Error())
+		return zero, false
+	}
+	return req, true
+}
+
+func decodeOptionalJSON[T any](w http.ResponseWriter, r *http.Request, maxBytes int64) (T, bool) {
+	var zero T
+	if r.Body == nil || r.ContentLength == 0 {
+		return zero, true
+	}
+	if maxBytes <= 0 {
+		maxBytes = maxJSONBodyBytes
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	var req T
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if errors.Is(err, io.EOF) {
+			return zero, true
+		}
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			jsonError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("request body exceeds limit of %d bytes", maxBytes))
+			return zero, false
+		}
+		jsonError(w, http.StatusBadRequest, "invalid JSON payload: "+err.Error())
+		return zero, false
+	}
+	return req, true
+}
+
+func bodyLimitMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		limit := int64(maxJSONBodyBytes)
+		if strings.HasPrefix(p, "/api/fs/file") ||
+			strings.HasPrefix(p, "/api/fs/upload") ||
+			strings.HasPrefix(p, "/api/ssh/sftp/write") ||
+			strings.HasPrefix(p, "/api/plugins/inspect/upload") ||
+			strings.HasPrefix(p, "/api/plugins/install/upload") ||
+			strings.HasPrefix(p, "/api/profile/") {
+			limit = maxFileBodyBytes
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		next.ServeHTTP(w, r)
+	})
+}
 
 func jsonResponse(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -280,12 +349,11 @@ func (s *Server) handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

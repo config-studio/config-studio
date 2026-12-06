@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -24,12 +23,11 @@ func (s *Server) handleListPlugins(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleTogglePlugin(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		ID      string `json:"id"`
 		Enabled bool   `json:"enabled"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 	if req.ID == "" {
@@ -102,12 +100,29 @@ func (s *Server) handleInspectPluginUpload(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func (s *Server) handleInspectPluginURL(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		URL string `json:"url"`
+func (s *Server) resolveInspectOptions(rawURL, reqSHA256 string) plugin.InspectOptions {
+	opts := plugin.InspectOptions{
+		ExpectedSHA256: strings.TrimSpace(reqSHA256),
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	if s.plugins != nil && s.plugins.Sources() != nil {
+		if catItem, ok := s.plugins.Sources().LookupCatalogItemByURL(rawURL); ok {
+			if opts.ExpectedSHA256 == "" && catItem.SHA256 != "" {
+				opts.ExpectedSHA256 = catItem.SHA256
+			}
+			if catItem.Official && catItem.SHA256 != "" {
+				opts.RequireChecksum = true
+			}
+		}
+	}
+	return opts
+}
+
+func (s *Server) handleInspectPluginURL(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeJSON[struct {
+		URL    string `json:"url"`
+		SHA256 string `json:"sha256,omitempty"`
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -116,7 +131,7 @@ func (s *Server) handleInspectPluginURL(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	pending, err := s.plugins.InspectURL(req.URL)
+	pending, err := s.plugins.InspectURLWithOptions(req.URL, s.resolveInspectOptions(req.URL, req.SHA256))
 	if err != nil {
 		if s.audit != nil {
 			_ = s.audit.Log(audit.Event{
@@ -152,11 +167,10 @@ func (s *Server) handleInspectPluginURL(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleConfirmPluginInstall(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		TempKey string `json:"tempKey"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -193,11 +207,10 @@ func (s *Server) handleConfirmPluginInstall(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleCancelPluginInstall(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		TempKey string `json:"tempKey"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -250,11 +263,11 @@ func (s *Server) handleInstallPluginUpload(w http.ResponseWriter, r *http.Reques
 }
 
 func (s *Server) handleInstallPluginURL(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		URL string `json:"url"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	req, ok := decodeJSON[struct {
+		URL    string `json:"url"`
+		SHA256 string `json:"sha256,omitempty"`
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -263,7 +276,7 @@ func (s *Server) handleInstallPluginURL(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	installed, err := s.plugins.InstallFromURL(req.URL)
+	installed, err := s.plugins.InstallFromURLWithOptions(req.URL, s.resolveInspectOptions(req.URL, req.SHA256))
 	if err != nil {
 		if s.audit != nil {
 			_ = s.audit.Log(audit.Event{
@@ -356,9 +369,8 @@ func hasPluginPermission(permissions []string, required string) bool {
 }
 
 func (s *Server) handleExecPluginCommand(w http.ResponseWriter, r *http.Request) {
-	var req plugin.ExecRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	req, ok := decodeJSON[plugin.ExecRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -424,17 +436,15 @@ func (s *Server) handleExecPluginCommand(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *Server) handleStartPluginProcess(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		PluginID  string   `json:"pluginId"`
 		Command   string   `json:"command"`
 		Args      []string `json:"args"`
 		Cwd       string   `json:"cwd"`
 		Port      int      `json:"port"`
 		Confirmed bool     `json:"confirmed"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -478,11 +488,10 @@ func (s *Server) handleStartPluginProcess(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleStopPluginProcess(w http.ResponseWriter, r *http.Request) {
-	var req struct {
+	req, ok := decodeJSON[struct {
 		ProcessID string `json:"processId"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body")
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -543,11 +552,10 @@ func (s *Server) handleSavePluginSettings(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Settings map[string]any `json:"settings"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

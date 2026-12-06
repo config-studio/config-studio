@@ -67,14 +67,14 @@ export async function webFetch(url: string, options: RequestInit = {}): Promise<
       headers,
       cache: 'no-store',
     });
-    if (!res.ok && !url.includes('/api/audit/ingest')) {
+    if (!res.ok && !url.includes('/api/audit/ingest') && !url.includes('/api/debug')) {
       telemetry.captureNetworkError(url, res.status, res.statusText, {
         method: options.method || 'GET',
       });
     }
     return res;
   } catch (err: any) {
-    if (!url.includes('/api/audit/ingest')) {
+    if (!url.includes('/api/audit/ingest') && !url.includes('/api/debug')) {
       telemetry.captureNetworkError(url, 0, err?.message || 'Network request failed', {
         method: options.method || 'GET',
       });

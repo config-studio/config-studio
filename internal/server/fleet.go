@@ -109,9 +109,8 @@ func (s *Server) handleAddOrUpdateServer(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	var srv fleet.ServerNode
-	if err := json.NewDecoder(r.Body).Decode(&srv); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	srv, ok := decodeJSON[fleet.ServerNode](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -267,11 +266,10 @@ func (s *Server) handleSetRawServersYAML(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	var req struct {
+	req, ok := decodeJSON[struct {
 		Content string `json:"content"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	}](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -336,9 +334,9 @@ func (s *Server) handleInstallAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var opts fleet.InstallAgentOptions
-	if r.Body != nil && r.ContentLength > 0 {
-		_ = json.NewDecoder(r.Body).Decode(&opts)
+	opts, ok := decodeOptionalJSON[fleet.InstallAgentOptions](w, r, maxJSONBodyBytes)
+	if !ok {
+		return
 	}
 
 	res, err := s.fleet.InstallAgent(r.Context(), id, opts, s.ssh, s.secrets)
@@ -403,8 +401,12 @@ func (s *Server) handleBatchInstallAgents(w http.ResponseWriter, r *http.Request
 			opts.Options.UseSudo = true
 		}
 		opts.Options.ServiceType = r.URL.Query().Get("serviceType")
-	} else if r.Body != nil && r.ContentLength > 0 {
-		_ = json.NewDecoder(r.Body).Decode(&opts)
+	} else {
+		var ok bool
+		opts, ok = decodeOptionalJSON[fleet.BatchInstallOptions](w, r, maxJSONBodyBytes)
+		if !ok {
+			return
+		}
 	}
 
 	isSSE := r.Method == http.MethodGet || r.Header.Get("Accept") == "text/event-stream" || r.URL.Query().Get("stream") == "true"

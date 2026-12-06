@@ -370,6 +370,22 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>⚡ Детали релиза v2.3.19: SSH Pool, SHA-256 CSPKG, Scoped Hot-Unload, Code-Splitting & Clean Code</b></summary>
+
+- [x] **TTL-пул SSH/SFTP-соединений (`internal/ssh/pool.go`)**:
+  - [x] Добавлен мультиплексированный пул `*gossh.Client` (`idleTTL = 3m`, `keepalive = 30s`, `maxConns = 32`) с привязкой ключа к `ResolveCredentials` и прозрачным ретраем при обрыве транспорта для SFTP и `ExecuteCommand`.
+- [x] **Сквозная проверка `.cspkg` по SHA-256 (`internal/plugin`, `PluginConsentModal`)**:
+  - [x] Вычисление SHA-256 до распаковки, автоподхват `<url>.sha256` и `CatalogItem.SHA256`, жёсткая блокировка (`security violation`) при несовпадении, отображение `SHA-256 Verified` / `Unverified checksum` в окне подтверждения.
+- [x] **Лимиты HTTP-запросов, `decodeJSON[T]`, таймауты агента и ротация `audit.jsonl`**:
+  - [x] Унифицировано декодирование JSON (`2 MB` для API, `64 MB` для файлов/SFTP/профилей, `413 Payload Too Large`), добавлены `ReadHeaderTimeout`/`IdleTimeout` в `internal/agent`, ротация `audit.jsonl` (`10 MB × 2`) и чтение хвоста `<= 2 MB` на старте.
+- [x] **Типизированный `bridge/*` и Scoped Hot-Unload (`@config-studio/plugin-sdk` `v2.3.20`)**:
+  - [x] Разбит `pluginBridge.ts` на модули `services/bridge/*`, добавлен `ConfigStudio.onUnload` и автоматическая очистка подписок (`onFileOpen`, `onFileSave`, `outlineProviders`, Monaco completion providers) при выгрузке плагина.
+- [x] **Декомпозиция UI, `React.lazy` и защита деревьев (`DIR_RENDER_BATCH = 300`)**:
+  - [x] Переведены на `React.lazy` модалки `AppModals` и `SftpDualPaneModal` (стартовый чанк `index-*.js` снижен с `536 KB` до `372 KB`), добавлена порционная догрузка `+300` в `FileExplorer` и `SftpTreeExplorer`, декомпозированы `SftpDualPaneModal`, `BottomDockStrip`, `SecretsTab`, `PluginsTab`.
+
+</details>
+
+<details>
 <summary><b>🧩 Детали релиза v2.3.18: Unified Targets API, тотальный ScrollArea, модульный Vanilla SDK и Vitest</b></summary>
 
 - [x] **Core Targets API (`window.ConfigStudio.targets`)**:

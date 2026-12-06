@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -56,9 +55,8 @@ func (s *Server) handleAddWorkspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var root appfs.WorkspaceRoot
-	if err := json.NewDecoder(r.Body).Decode(&root); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	root, ok := decodeJSON[appfs.WorkspaceRoot](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -99,9 +97,8 @@ func (s *Server) handleUpdateWorkspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var root appfs.WorkspaceRoot
-	if err := json.NewDecoder(r.Body).Decode(&root); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	root, ok := decodeJSON[appfs.WorkspaceRoot](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 	root.ID = id

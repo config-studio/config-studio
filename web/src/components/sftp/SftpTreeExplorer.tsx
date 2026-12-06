@@ -23,7 +23,8 @@ import { FileFormatIcon } from '../icons/FileFormatIcon';
 import { ScrollArea } from '../ui';
 import { SSHHost, SFTPFileInfo, Settings } from '../../types';
 import { sshHostService } from '../../services/sshHosts';
-import { api } from '../../services/api';
+import { api, toSftpHostPayload } from '../../services/api';
+const DIR_RENDER_BATCH = 300;
 import { formatBytes } from '../../utils/color';
 import { translations } from '../../utils/i18n';
 import { Dropdown, DropdownOption, ContextMenu, ContextMenuItem, showGlobalToast, openConfirmDialog, openPromptDialog, copyToClipboard } from '@config-studio/ui';
@@ -56,6 +57,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
 
   const [currentPath, setCurrentPath] = useState<string>('/etc');
   const [entries, setEntries] = useState<SFTPFileInfo[]>([]);
+  const [visibleLimit, setVisibleLimit] = useState<number>(DIR_RENDER_BATCH);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -143,14 +145,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     setErrorMessage(null);
     try {
       const res = await api.sftpList({
-        host: host.host,
-        port: host.port || 22,
-        user: host.user || 'root',
-        authType: host.authType,
-        password: host.password,
-        privateKey: host.privateKey,
-        passphrase: host.passphrase,
-        identityId: host.identityId,
+        ...toSftpHostPayload(host),
         path: dirPath,
       });
 
@@ -162,6 +157,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       });
 
       setEntries(sorted);
+      setVisibleLimit(DIR_RENDER_BATCH);
       setCurrentPath(res.path || dirPath);
       setPathInputVal(res.path || dirPath);
       sshHostService.setLastSftpPath(host.id, res.path || dirPath);
@@ -223,12 +219,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     }
     try {
       await api.sftpWrite({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: fullPath,
         content: '',
       });
@@ -258,12 +249,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     }
     try {
       await api.sftpMkdir({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: fullPath,
       });
       await loadDirectory(currentPath);
@@ -287,12 +273,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     }
     try {
       await api.sftpDelete({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: entry.path,
         isDir: entry.isDir,
       });
@@ -323,12 +304,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     }
     try {
       await api.sftpRename({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: entry.path,
         newPath,
       });
@@ -348,12 +324,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
     }
     try {
       const data = await api.sftpRead({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: entry.path,
       });
       const blob = new Blob([data.content || ''], { type: 'text/plain;charset=utf-8' });
@@ -384,12 +355,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
       setIsLoading(true);
       const content = await file.text();
       await api.sftpWrite({
-        host: activeHost.host,
-        port: activeHost.port || 22,
-        user: activeHost.user || 'root',
-        authType: activeHost.authType,
-        password: activeHost.password,
-        identityId: activeHost.identityId,
+        ...toSftpHostPayload(activeHost),
         path: remoteTarget,
         content,
       });
@@ -723,7 +689,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
           </div>
         )}
 
-        {entries.map((entry) => {
+        {entries.slice(0, visibleLimit).map((entry) => {
           if (entry.isDir) {
             return (
               <div
@@ -819,6 +785,15 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
             </div>
           );
         })}
+        {entries.length > visibleLimit && (
+          <button
+            type="button"
+            onClick={() => setVisibleLimit((prev) => prev + DIR_RENDER_BATCH)}
+            className="w-full mt-1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-accent hover:bg-accent/10 border border-dashed border-accent/30 transition-colors"
+          >
+            Показать ещё {Math.min(DIR_RENDER_BATCH, entries.length - visibleLimit)} (из {entries.length})
+          </button>
+        )}
       </ScrollArea>
 
       {/* 4. Bottom Quick Actions: + New File, + New Folder, Upload */}

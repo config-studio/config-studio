@@ -34,19 +34,27 @@ func (m *ClientManager) withSFTP(ctx context.Context, req *SFTPRequest, timeoutS
 		TimeoutSec: timeoutSec,
 	}
 
-	client, err := m.Dial(ctx, cfg)
-	if err != nil {
-		return fmt.Errorf("ssh dial failed: %w", err)
-	}
-	defer client.Close()
+	for attempt := 0; attempt < 2; attempt++ {
+		client, release, err := m.Acquire(ctx, cfg)
+		if err != nil {
+			return fmt.Errorf("ssh dial failed: %w", err)
+		}
 
-	sftpClient, err := sftp.NewClient(client)
-	if err != nil {
-		return fmt.Errorf("sftp client initialization failed: %w", err)
-	}
-	defer sftpClient.Close()
+		sftpClient, err := sftp.NewClient(client)
+		if err != nil {
+			release(true)
+			if attempt == 0 {
+				continue
+			}
+			return fmt.Errorf("sftp client initialization failed: %w", err)
+		}
 
-	return fn(sftpClient)
+		err = fn(sftpClient)
+		_ = sftpClient.Close()
+		release(false)
+		return err
+	}
+	return fmt.Errorf("sftp execution failed after retries")
 }
 
 // ListDirectory retrieves directory entries from a remote server via SFTP.

@@ -1,5 +1,6 @@
-import { setupGlobalAPI } from './pluginBridge';
+import { setupGlobalAPI, createScopedBridge, ConfigStudioBridge } from './bridge';
 import { api } from './api';
+import { webFetch } from './api/client';
 import { showGlobalToast } from '../components/ui/Toast';
 import {
   PluginItem,
@@ -61,6 +62,8 @@ export class PluginLoader {
 
   public onFileOpenCallbacks: Array<(file: OpenFile) => void> = [];
   public onFileSaveCallbacks: Array<(file: OpenFile) => void> = [];
+  private pluginDisposables = new Map<string, Array<() => void>>();
+  private baseBridge: ConfigStudioBridge | null = null;
 
   public listeners: Set<Listener> = new Set();
   public activeFileGetter: () => OpenFile | null = () => null;
@@ -256,9 +259,8 @@ export class PluginLoader {
       const cssId = `plugin-css-${p.id}`;
       if (!document.getElementById(cssId)) {
         try {
-          const res = await fetch(`/api/plugins/${encodeURIComponent(p.id)}/files/${p.css}?t=${Date.now()}`, {
-            headers: { 'X-ConfigStudio-Web': '1', 'Cache-Control': 'no-cache, no-store' },
-            cache: 'no-store',
+          const res = await webFetch(`/api/plugins/${encodeURIComponent(p.id)}/files/${p.css}?t=${Date.now()}`, {
+            headers: { 'Cache-Control': 'no-cache, no-store' },
           });
           if (res.ok) {
             const cssText = await res.text();
@@ -276,15 +278,23 @@ export class PluginLoader {
     // 2. Load and execute Script Entrypoint
     if (p.entry && !this.loadedPluginIds.has(p.id)) {
       try {
-        const res = await fetch(`/api/plugins/${encodeURIComponent(p.id)}/files/${p.entry}?t=${Date.now()}`, {
-          headers: { 'X-ConfigStudio-Web': '1', 'Cache-Control': 'no-cache, no-store' },
-          cache: 'no-store',
+        this.disposePluginDisposables(p.id);
+        const res = await webFetch(`/api/plugins/${encodeURIComponent(p.id)}/files/${p.entry}?t=${Date.now()}`, {
+          headers: { 'Cache-Control': 'no-cache, no-store' },
         });
         if (res.ok) {
           const code = await res.text();
-          // Execute script with window.ConfigStudio in scope
+          const scopedBridge = this.createScopedPluginAPI(p.id);
+          const scopedWindow = new Proxy(window, {
+            get(target, prop, receiver) {
+              if (prop === 'ConfigStudio') return scopedBridge;
+              const val = Reflect.get(target, prop, receiver);
+              return typeof val === 'function' ? val.bind(target) : val;
+            },
+          });
+          // Execute script with scoped ConfigStudio in scope
           const runner = new Function('ConfigStudio', 'window', code);
-          runner((window as any).ConfigStudio, window);
+          runner(scopedBridge, scopedWindow);
           this.loadedPluginIds.add(p.id);
           console.log(`[PluginLoader] Successfully initialized plugin: ${p.name} (${p.id})`);
           this.notify();
@@ -297,7 +307,35 @@ export class PluginLoader {
     }
   }
 
+  registerDisposable(pluginId: string, fn: () => void) {
+    if (!pluginId || typeof fn !== 'function') return;
+    const list = this.pluginDisposables.get(pluginId) || [];
+    list.push(fn);
+    this.pluginDisposables.set(pluginId, list);
+  }
+
+  private disposePluginDisposables(pluginId: string) {
+    const list = this.pluginDisposables.get(pluginId);
+    if (!list || list.length === 0) return;
+    this.pluginDisposables.delete(pluginId);
+    for (const fn of list) {
+      try {
+        fn();
+      } catch (err) {
+        console.warn(`[PluginLoader] Error in disposable for ${pluginId}:`, err);
+      }
+    }
+  }
+
+  createScopedPluginAPI(pluginId: string): ConfigStudioBridge {
+    if (!this.baseBridge) {
+      this.baseBridge = ((window as any).ConfigStudio as ConfigStudioBridge) || setupGlobalAPI(this);
+    }
+    return createScopedBridge(this, this.baseBridge, pluginId);
+  }
+
   removePluginAssets(id: string) {
+    this.disposePluginDisposables(id);
     const css = document.getElementById(`plugin-css-${id}`);
     if (css) css.remove();
 

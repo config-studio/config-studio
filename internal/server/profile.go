@@ -92,9 +92,8 @@ func (s *Server) handlePreviewProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleImportProfile(w http.ResponseWriter, r *http.Request) {
-	var req plugin.ProfileImportRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[plugin.ProfileImportRequest](w, r, maxFileBodyBytes)
+	if !ok {
 		return
 	}
 

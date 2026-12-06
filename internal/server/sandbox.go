@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -49,12 +48,8 @@ func (s *Server) handleSandboxEval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Limit request body to 2MB to protect against payload exhaustion
-	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
-
-	var req sandbox.EvalRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	req, ok := decodeJSON[sandbox.EvalRequest](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 

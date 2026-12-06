@@ -18,18 +18,29 @@ import (
 	"golang.org/x/crypto/ssh/knownhosts"
 )
 
-// ClientManager handles connection establishment, credential resolution, and bastion jumping.
+// ClientManager handles connection establishment, credential resolution, pooling, and bastion jumping.
 type ClientManager struct {
 	secrets        *secrets.Manager
 	knownHostsPath string
 	knownHostsMu   sync.Mutex
+
+	poolMu            sync.Mutex
+	pool              map[string]*poolEntry
+	poolClosed        bool
+	poolStop          chan struct{}
+	poolOnce          sync.Once
+	idleTTL           time.Duration
+	keepaliveInterval time.Duration
+	maxPoolConns      int
 }
 
 // NewClientManager creates a new ClientManager.
 func NewClientManager(secMgr *secrets.Manager) *ClientManager {
-	return &ClientManager{
+	m := &ClientManager{
 		secrets: secMgr,
 	}
+	m.initPool()
+	return m
 }
 
 // SetKnownHostsPath sets the file path for known hosts verification (TOFU).

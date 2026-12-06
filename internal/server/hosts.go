@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -49,9 +48,8 @@ func (s *Server) handleCreateHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var h hosts.Host
-	if err := json.NewDecoder(r.Body).Decode(&h); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	h, ok := decodeJSON[hosts.Host](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 
@@ -87,9 +85,8 @@ func (s *Server) handleUpdateHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var h hosts.Host
-	if err := json.NewDecoder(r.Body).Decode(&h); err != nil {
-		jsonError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+	h, ok := decodeJSON[hosts.Host](w, r, maxJSONBodyBytes)
+	if !ok {
 		return
 	}
 	h.ID = id
@@ -210,9 +207,8 @@ func (s *Server) handleImportOpenSSH(w http.ResponseWriter, r *http.Request) {
 	contentType := r.Header.Get("Content-Type")
 
 	if strings.Contains(contentType, "application/json") {
-		var req importOpenSSHRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			jsonError(w, http.StatusBadRequest, "invalid json payload: "+err.Error())
+		req, ok := decodeJSON[importOpenSSHRequest](w, r, maxJSONBodyBytes)
+		if !ok {
 			return
 		}
 		content = req.Content

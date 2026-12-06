@@ -45,6 +45,8 @@ type CatalogItem struct {
 	Enabled     bool                     `json:"enabled"`
 	Icon        string                   `json:"icon,omitempty"`
 	Tags        []string                 `json:"tags,omitempty"`
+	SHA256        string                   `json:"sha256,omitempty"`
+	MinAppVersion string                   `json:"minAppVersion,omitempty"`
 	Locales     map[string]CatalogLocale `json:"locales,omitempty"`
 }
 
@@ -502,4 +504,32 @@ func (sm *SourcesManager) GetCatalog(installedPlugins []Plugin) []CatalogItem {
 	}
 
 	return items
+}
+
+// LookupCatalogItemByURL finds a cached catalog item matching the given download URL.
+func (sm *SourcesManager) LookupCatalogItemByURL(rawURL string) (*CatalogItem, bool) {
+	target := strings.TrimSpace(rawURL)
+	if target == "" {
+		return nil, false
+	}
+
+	sm.mu.RLock()
+	data, err := os.ReadFile(sm.cacheFile)
+	sm.mu.RUnlock()
+	if err != nil {
+		return nil, false
+	}
+
+	var items []CatalogItem
+	if err := json.Unmarshal(data, &items); err != nil {
+		return nil, false
+	}
+
+	for i := range items {
+		if strings.EqualFold(strings.TrimSpace(items[i].DownloadURL), target) {
+			cp := items[i]
+			return &cp, true
+		}
+	}
+	return nil, false
 }

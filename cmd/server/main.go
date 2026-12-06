@@ -195,8 +195,9 @@ func main() {
 	<-stop
 	log.Println("Shutting down Config Studio...")
 
-	// Terminate any running plugin processes
+	// Terminate any running plugin processes and close pooled SSH connections
 	pluginRunner.Shutdown()
+	appServer.Shutdown()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
