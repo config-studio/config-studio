@@ -371,6 +371,20 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>🧩 Детали релиза v2.3.20: Внешний @config-studio/ui v1.0.0 & Сквозная модуляризация</b></summary>
+
+- [x] **Вынос дизайн-системы `@config-studio/ui` (`config-studio-ui` `v1.0.0`)**:
+  - [x] Репозиторий `config-studio/config-studio-ui` с Dual-Mode (`UI_LOCAL=1`/`0`), автономным `styles.css` без сброса стилей, `tokens.css`, `tailwind-preset` и живой Vite-витриной на GitHub Pages.
+  - [x] Адаптер плагинного моста перенесён в `web/src/services/uiBridge/`.
+- [x] **Go-бэкенд (швы DI и структурированные ошибки)**:
+  - [x] Введён слой `internal/apperr`, DI `HTTPDoer` в `internal/fleet`, `nullSandboxFS` в `internal/server`, декомпозиция `internal/fs` (`pathguard.go`, `search.go`, `batch.go`) и `internal/plugin` (`registry.go`, `locales.go`, `lifecycle.go`).
+- [x] **Фронтенд и SDK плагинов**:
+  - [x] Включён `strict: true`, настроен `eslint.config.js` с архитектурными границами, изолированы области в `App.tsx` через компактный `ErrorBoundary`, вынесены чистые сервисы (`permissionPolicy`, `outlineTree`, `treeOperations`, `editorThemes`, `terminalSocket`).
+  - [x] `@config-studio/plugin-sdk` обновлён до `v2.4.0` (транспортный фасад и `@config-studio/plugin-sdk/testing`), обновлены `config-studio-plugin-template` и `config-studio-servers`.
+
+</details>
+
+<details>
 <summary><b>⚡ Детали релиза v2.3.19: SSH Pool, SHA-256 CSPKG, Scoped Hot-Unload, Code-Splitting & Clean Code</b></summary>
 
 - [x] **TTL-пул SSH/SFTP-соединений (`internal/ssh/pool.go`)**:
