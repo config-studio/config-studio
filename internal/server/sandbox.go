@@ -1,36 +1,34 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 
+	"config-studio/internal/apperr"
 	"config-studio/internal/audit"
+	appfs "config-studio/internal/fs"
 	"config-studio/internal/sandbox"
 )
 
+type sandboxFS interface {
+	ReadFile(path string) ([]byte, error)
+	WriteFile(path string, data []byte, atomic bool) error
+	ListDir(dir string) ([]appfs.FileItem, error)
+}
+
 type serverFSAdapter struct {
-	server *Server
+	fs sandboxFS
 }
 
 func (a *serverFSAdapter) ReadFile(path string) ([]byte, error) {
-	if a.server.fs == nil {
-		return nil, errors.New("filesystem service not initialized")
-	}
-	return a.server.fs.ReadFile(path)
+	return a.fs.ReadFile(path)
 }
 
 func (a *serverFSAdapter) WriteFile(path string, data []byte) error {
-	if a.server.fs == nil {
-		return errors.New("filesystem service not initialized")
-	}
-	return a.server.fs.WriteFile(path, data, true)
+	return a.fs.WriteFile(path, data, true)
 }
 
 func (a *serverFSAdapter) ListFiles(dir string) ([]string, error) {
-	if a.server.fs == nil {
-		return nil, errors.New("filesystem service not initialized")
-	}
-	items, err := a.server.fs.ListDir(dir)
+	items, err := a.fs.ListDir(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -39,6 +37,21 @@ func (a *serverFSAdapter) ListFiles(dir string) ([]string, error) {
 		res[i] = it.Path
 	}
 	return res, nil
+}
+
+// nullSandboxFS is an explicit Null Object used when Server is constructed without a filesystem service.
+type nullSandboxFS struct{}
+
+func (nullSandboxFS) ReadFile(string) ([]byte, error) {
+	return nil, apperr.New("fs", apperr.CodeUnavailable, "filesystem service not initialized")
+}
+
+func (nullSandboxFS) WriteFile(string, []byte) error {
+	return apperr.New("fs", apperr.CodeUnavailable, "filesystem service not initialized")
+}
+
+func (nullSandboxFS) ListFiles(string) ([]string, error) {
+	return nil, apperr.New("fs", apperr.CodeUnavailable, "filesystem service not initialized")
 }
 
 // handleSandboxEval executes JavaScript code inside the ephemeral Goja sandbox.

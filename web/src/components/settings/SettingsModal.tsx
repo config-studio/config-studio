@@ -12,6 +12,7 @@ import {
   Check,
 } from 'lucide-react';
 import { translations, getAvailableLanguages, subscribeLanguages, LanguageMeta } from '../../utils/i18n';
+import { api } from '../../services/api';
 import { SettingsModalProps, SettingsTab } from './types';
 import { Modal, PillTabs, PillTabItem, Button, Badge, ConfirmModal, ScrollArea, showGlobalToast } from '@config-studio/ui';
 import { GeneralTab } from './tabs/GeneralTab';
@@ -85,8 +86,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    fetch('/api/health', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
+    api.getHealth()
       .then((data) => {
         if (active && data?.version) {
           setCoreVersion(String(data.version).replace(/^v/, ''));

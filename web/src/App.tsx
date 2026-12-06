@@ -11,6 +11,7 @@ import { AppModals } from './components/AppModals';
 import { api, PreSaveGuardError } from './services/api';
 import { pluginManager, PluginSystemState } from './services/pluginLoader';
 import { showGlobalToast } from '@config-studio/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { revisionHistoryService } from './services/revisionHistory';
 import { Settings, OpenFileOptions, FileRevision, GuardIssue, GuardValidationResult, WorkspaceRoot, SSHHost } from './types';
 import { parseContentToOutline } from './utils/astParser';
@@ -610,122 +611,132 @@ export const App: React.FC = () => {
       {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left: File Explorer with Multi-Root Workspace support */}
-        <FileExplorer
-          items={dirItems}
-          currentDir={currentDir}
-          selectedFilePath={currentFile ? getTabKey(currentFile) : null}
-          settings={settings}
-          workspaces={workspaces}
-          activeRootId={currentFile?.root || undefined}
-          itemsByRoot={itemsByRoot}
-          onSelectFile={openFile}
-          onNavigateDir={loadDir}
-          onRefresh={(rootId) => {
-            if (rootId) {
-              loadDir(itemsByRoot[rootId]?.currentDir || '', rootId);
-            } else {
-              loadWorkspaces();
-            }
-          }}
-          onCreateItem={handleCreateItem}
-          onDeleteItem={handleDeleteItem}
-          onRenameItem={handleRenameItem}
-          onUploadFile={handleUploadFile}
-          onAddWorkspace={() => {
-            setEditingWorkspace(null);
-            setIsAddWorkspaceOpen(true);
-          }}
-          onEditWorkspace={(ws) => {
-            setEditingWorkspace(ws);
-            setIsAddWorkspaceOpen(true);
-          }}
-          onDeleteWorkspace={handleDeleteWorkspace}
-          isMobileDrawerOpen={isMobileFileDrawerOpen}
-          onCloseMobileDrawer={() => setIsMobileFileDrawerOpen(false)}
-          onOpenSftpFile={handleOpenSftpFile}
-          onOpenTerminalHost={() => {
-            setIsBottomDockOpen(true);
-            setActiveBottomDockId('terminal');
-          }}
-          onOpenSettingsSsh={() => {
-            setSettingsTab('ssh');
-            setIsSettingsOpen(true);
-          }}
-        />
+        <ErrorBoundary compact moduleName="Проводник файлов">
+          <FileExplorer
+            items={dirItems}
+            currentDir={currentDir}
+            selectedFilePath={currentFile ? getTabKey(currentFile) : null}
+            settings={settings}
+            workspaces={workspaces}
+            activeRootId={currentFile?.root || undefined}
+            itemsByRoot={itemsByRoot}
+            onSelectFile={openFile}
+            onNavigateDir={loadDir}
+            onRefresh={(rootId) => {
+              if (rootId) {
+                loadDir(itemsByRoot[rootId]?.currentDir || '', rootId);
+              } else {
+                loadWorkspaces();
+              }
+            }}
+            onCreateItem={handleCreateItem}
+            onDeleteItem={handleDeleteItem}
+            onRenameItem={handleRenameItem}
+            onUploadFile={handleUploadFile}
+            onAddWorkspace={() => {
+              setEditingWorkspace(null);
+              setIsAddWorkspaceOpen(true);
+            }}
+            onEditWorkspace={(ws) => {
+              setEditingWorkspace(ws);
+              setIsAddWorkspaceOpen(true);
+            }}
+            onDeleteWorkspace={handleDeleteWorkspace}
+            isMobileDrawerOpen={isMobileFileDrawerOpen}
+            onCloseMobileDrawer={() => setIsMobileFileDrawerOpen(false)}
+            onOpenSftpFile={handleOpenSftpFile}
+            onOpenTerminalHost={() => {
+              setIsBottomDockOpen(true);
+              setActiveBottomDockId('terminal');
+            }}
+            onOpenSettingsSsh={() => {
+              setSettingsTab('ssh');
+              setIsSettingsOpen(true);
+            }}
+          />
+        </ErrorBoundary>
 
         {/* Center: Monaco Editor with multi-tabs & full-width tag bar & bottom dock */}
         <div className="flex-1 flex flex-col overflow-hidden min-w-0 min-h-0">
-          <Editor
-            tabs={tabs}
-            activeFilePath={activeTabKey}
-            settings={settings}
-            workspaces={workspaces}
-            outline={outline}
-            pluginButtons={pluginState.toolbarButtons}
-            guardResult={guardResult}
-            onOpenGuardModal={() => {
-              if (guardResult && guardResult.issues.length > 0) {
-                setPreSaveGuardIssue(guardResult.issues[0]);
-              }
-              setIsPreSaveGuardOpen(true);
-            }}
-            onSelectTab={setActiveTabKey}
-            onCloseTab={handleCloseTab}
-            onChangeContent={handleContentChange}
-            onSave={() => handleSaveFile(false)}
-            onSelectLine={handleJumpToLine}
-            onCursorChange={(line, col) => setCursorPos({ line, col })}
-            editorRef={editorRef}
-            isTimeMachineOpen={isTimeMachineOpen}
-            onToggleTimeMachine={setIsTimeMachineOpen}
-            onRestoreRevision={handleRestoreRevision}
-          />
+          <ErrorBoundary compact moduleName="Редактор">
+            <Editor
+              tabs={tabs}
+              activeFilePath={activeTabKey}
+              settings={settings}
+              workspaces={workspaces}
+              outline={outline}
+              pluginButtons={pluginState.toolbarButtons}
+              guardResult={guardResult}
+              onOpenGuardModal={() => {
+                if (guardResult && guardResult.issues.length > 0) {
+                  setPreSaveGuardIssue(guardResult.issues[0]);
+                }
+                setIsPreSaveGuardOpen(true);
+              }}
+              onSelectTab={setActiveTabKey}
+              onCloseTab={handleCloseTab}
+              onChangeContent={handleContentChange}
+              onSave={() => handleSaveFile(false)}
+              onSelectLine={handleJumpToLine}
+              onCursorChange={(line, col) => setCursorPos({ line, col })}
+              editorRef={editorRef}
+              isTimeMachineOpen={isTimeMachineOpen}
+              onToggleTimeMachine={setIsTimeMachineOpen}
+              onRestoreRevision={handleRestoreRevision}
+            />
+          </ErrorBoundary>
 
-          <BottomDockStrip
-            panels={pluginState.bottomPanels}
-            activePanelId={activeBottomDockId}
-            isOpen={isBottomDockOpen}
-            dockMode={settings.bottomDockMode || 'auto'}
-            guardResult={guardResult}
-            currentFile={currentFile}
-            cursorPos={cursorPos}
-            language={settings.language}
-            themeMode={settings.themeMode}
-            onToggleOpen={(open) => setIsBottomDockOpen((prev) => (open !== undefined ? open : !prev))}
-            onSelectPanel={(panelId) => {
-              setActiveBottomDockId(panelId);
-              setIsBottomDockOpen(true);
-            }}
-            onClosePanel={(panelId) => {
-              pluginManager.closeBottomPanel(panelId);
-              if (activeBottomDockId === panelId) {
-                setActiveBottomDockId('problems');
-              }
-            }}
-            onJumpToLine={(line, col) => handleJumpToLine(line, col || 1, true, true)}
-            accentColor={settings.accentColor}
-          />
+          <ErrorBoundary compact moduleName="Нижняя панель">
+            <BottomDockStrip
+              panels={pluginState.bottomPanels}
+              activePanelId={activeBottomDockId}
+              isOpen={isBottomDockOpen}
+              dockMode={settings.bottomDockMode || 'auto'}
+              guardResult={guardResult}
+              currentFile={currentFile}
+              cursorPos={cursorPos}
+              language={settings.language}
+              themeMode={settings.themeMode}
+              onToggleOpen={(open) => setIsBottomDockOpen((prev) => (open !== undefined ? open : !prev))}
+              onSelectPanel={(panelId) => {
+                setActiveBottomDockId(panelId);
+                setIsBottomDockOpen(true);
+              }}
+              onClosePanel={(panelId) => {
+                pluginManager.closeBottomPanel(panelId);
+                if (activeBottomDockId === panelId) {
+                  setActiveBottomDockId('problems');
+                }
+              }}
+              onJumpToLine={(line, col) => handleJumpToLine(line, col || 1, true, true)}
+              accentColor={settings.accentColor}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* Optional Plugin Split Panel */}
         {openSplitPanels.length > 0 && (
-          <PluginSplitPanel
-            panels={openSplitPanels}
-            activePanelId={pluginState.activeSplitPanelId}
-            onSelectPanel={(panelId) => pluginManager.setActiveSplitPanel(panelId)}
-            onClose={(panelId) => pluginManager.closeSplitPanel(panelId)}
-          />
+          <ErrorBoundary compact moduleName="Панель плагина">
+            <PluginSplitPanel
+              panels={openSplitPanels}
+              activePanelId={pluginState.activeSplitPanelId}
+              onSelectPanel={(panelId) => pluginManager.setActiveSplitPanel(panelId)}
+              onClose={(panelId) => pluginManager.closeSplitPanel(panelId)}
+            />
+          </ErrorBoundary>
         )}
 
         {/* Right: Structure Outline with Quick Jump tags */}
-        <StructureOutline
-          outline={outline}
-          error={parseError}
-          settings={settings}
-          onSelectLine={(line) => handleJumpToLine(line, 1, true, true)}
-          isMobileDrawerOpen={isMobileOutlineDrawerOpen}
-          onCloseMobileDrawer={() => setIsMobileOutlineDrawerOpen(false)}
-        />
+        <ErrorBoundary compact moduleName="Структура файла">
+          <StructureOutline
+            outline={outline}
+            error={parseError}
+            settings={settings}
+            onSelectLine={(line) => handleJumpToLine(line, 1, true, true)}
+            isMobileDrawerOpen={isMobileOutlineDrawerOpen}
+            onCloseMobileDrawer={() => setIsMobileOutlineDrawerOpen(false)}
+          />
+        </ErrorBoundary>
       </div>
 
       {/* Extracted App Modals */}

@@ -141,6 +141,11 @@ type HostInfo struct {
 	Description string
 }
 
+// HTTPDoer abstracts HTTP request execution for Agent health probes and testing.
+type HTTPDoer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
 // HostResolverFunc resolves host metadata by host ID.
 type HostResolverFunc func(id string) (*HostInfo, error)
 
@@ -153,10 +158,16 @@ type Manager struct {
 	servers        []ServerNode
 	presets        map[string]interface{}
 	hostResolver   HostResolverFunc
+	httpClient     HTTPDoer
 }
 
 // NewManager initializes the Manager and loads or creates servers.yaml.
 func NewManager(dataDir string) (*Manager, error) {
+	return NewManagerWithClient(dataDir, &http.Client{Timeout: 3 * time.Second})
+}
+
+// NewManagerWithClient initializes the Manager with an injected HTTPDoer transport.
+func NewManagerWithClient(dataDir string, client HTTPDoer) (*Manager, error) {
 	absData, err := filepath.Abs(dataDir)
 	if err != nil {
 		return nil, err
@@ -165,11 +176,16 @@ func NewManager(dataDir string) (*Manager, error) {
 		return nil, err
 	}
 
+	if client == nil {
+		client = &http.Client{Timeout: 3 * time.Second}
+	}
+
 	m := &Manager{
-		dataDir:  absData,
-		filePath: filepath.Join(absData, "servers.yaml"),
-		servers:  make([]ServerNode, 0),
-		presets:  make(map[string]interface{}),
+		dataDir:    absData,
+		filePath:   filepath.Join(absData, "servers.yaml"),
+		servers:    make([]ServerNode, 0),
+		presets:    make(map[string]interface{}),
+		httpClient: client,
 	}
 
 	if _, err := os.Stat(m.filePath); os.IsNotExist(err) {
@@ -583,7 +599,10 @@ func (m *Manager) Ping(ctx context.Context, id string) PingResult {
 		healthURL := strings.TrimRight(srv.Connection.Agent.URL, "/") + "/health"
 		req, err := http.NewRequestWithContext(ctx, "GET", healthURL, nil)
 		if err == nil {
-			client := &http.Client{Timeout: 3 * time.Second}
+			client := m.httpClient
+			if client == nil {
+				client = &http.Client{Timeout: 3 * time.Second}
+			}
 			resp, err := client.Do(req)
 			if err == nil {
 				_ = resp.Body.Close()

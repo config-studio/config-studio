@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { OutlineNode, OutlineNodeType, Settings } from '../types';
 import { translations } from '../utils/i18n';
+import { collectParentOutlineIds, findMatchingOutlineNodes } from '../services/outlineTree';
 import { ScrollArea } from '@config-studio/ui';
 
 interface StructureOutlineProps {
@@ -110,29 +111,10 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
   const t = translations[settings.language] || translations.ru;
   const searchQuery = localSearch;
 
-  // Flatten and find all matching nodes
-  const matchingNodes = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-
-    const matches: OutlineNode[] = [];
-    const q = searchQuery.toLowerCase();
-
-    function searchTraverse(node: OutlineNode) {
-      const nodeText = (node.label || (node as any).name || '').toLowerCase();
-      const matchLabel = nodeText.includes(q);
-      const matchVal = node.value ? node.value.toLowerCase().includes(q) : false;
-
-      if (matchLabel || matchVal) {
-        matches.push(node);
-      }
-      if (node.children) {
-        node.children.forEach(searchTraverse);
-      }
-    }
-
-    outline.forEach(searchTraverse);
-    return matches;
-  }, [outline, searchQuery]);
+  const matchingNodes = useMemo(
+    () => findMatchingOutlineNodes(outline, searchQuery),
+    [outline, searchQuery]
+  );
 
   // Reset match index when query changes without stealing focus or jumping prematurely
   useEffect(() => {
@@ -185,17 +167,7 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
   };
 
   const handleCollapseAll = () => {
-    const parentIds = new Set<string>();
-    const collect = (nodes: OutlineNode[]) => {
-      for (const n of nodes) {
-        if (n.children && n.children.length > 0) {
-          parentIds.add(n.id);
-          collect(n.children);
-        }
-      }
-    };
-    collect(outline);
-    setCollapsedSet(parentIds);
+    setCollapsedSet(collectParentOutlineIds(outline));
   };
 
   const handleExpandAll = () => {

@@ -397,7 +397,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
 
     try {
       await api.saveSecret({
-        id: finalId,
+        id: finalId || '',
         title: secretTitle.trim(),
         type: secretType,
         scope: secretScope,

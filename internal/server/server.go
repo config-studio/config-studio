@@ -112,12 +112,17 @@ func NewServer(cfg Config, cfgMgr *config.Manager, fsSvc *appfs.Service, pMgr *p
 		Transport: proxyTransport,
 	}
 
+	var fsProvider sandbox.FSProvider = nullSandboxFS{}
+	if s.fs != nil {
+		fsProvider = &serverFSAdapter{fs: s.fs}
+	}
+
 	s.sandbox = sandbox.NewService(
 		sandbox.DefaultOptions(),
 		s.fleet,
 		s.hosts,
 		s.ssh,
-		&serverFSAdapter{server: s},
+		fsProvider,
 		s.secrets,
 	)
 	s.setupRoutes()

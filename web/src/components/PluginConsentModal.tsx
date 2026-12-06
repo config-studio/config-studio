@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { PendingInstall, CatalogItem } from '../types';
 import { getPluginName, getPluginDescription } from '../utils/i18n';
+import { evaluatePermissionsRisk, PermIconType } from '../services/permissionPolicy';
 import { Modal, Button, Badge, Callout, Checkbox } from '@config-studio/ui';
 
 interface PluginConsentModalProps {
@@ -29,164 +30,25 @@ interface PluginConsentModalProps {
   catalogItems?: CatalogItem[];
 }
 
-interface PermMeta {
-  label: string;
-  desc: string;
-  risk: 'safe' | 'low' | 'medium' | 'critical';
-  riskLabel: string;
-  icon: React.ReactNode;
-  isUnknown?: boolean;
-}
-
-function getPermissionMeta(perm: string, lang: string = 'ru'): PermMeta {
-  const isEn = lang === 'en';
-  if (!perm || typeof perm !== 'string') {
-    return {
-      label: 'Invalid Permission',
-      desc: isEn ? 'Malformed or empty permission declaration' : 'Некорректное или пустое объявление разрешения',
-      risk: 'critical',
-      riskLabel: isEn ? 'Invalid / Critical' : 'Ошибка / Критический риск',
-      icon: <ShieldAlert size={16} className="text-rose-400" />,
-      isUnknown: true,
-    };
-  }
-
-  const normalized = perm.trim().toLowerCase();
-
-  switch (normalized) {
-    case '*':
-      return {
-        label: isEn ? 'Full Unrestricted Access (*)' : 'Полный неограниченный доступ (*)',
-        desc: isEn
-          ? 'Grants unlimited access to all system, terminal, secrets, and files'
-          : 'Предоставляет неограниченный доступ ко всей системе, терминалу, секретам и файлам',
-        risk: 'critical',
-        riskLabel: isEn ? 'Critical (Full Access)' : 'Критический (Полный доступ)',
-        icon: <ShieldAlert size={16} className="text-rose-500" />,
-      };
-    case 'fs.read':
-    case 'fs:read':
-      return {
-        label: isEn ? 'Read project files' : 'Чтение файлов проекта',
-        desc: isEn
-          ? 'View configuration and file contents in the working directory'
-          : 'Просмотр содержимого конфигураций и файлов в рабочей директории',
-        risk: 'low',
-        riskLabel: isEn ? 'Low risk' : 'Низкий риск',
-        icon: <FileText size={16} className="text-blue-400" />,
-      };
-    case 'fs.write':
-    case 'fs:write':
-      return {
-        label: isEn ? 'Write & modify files' : 'Запись и изменение файлов',
-        desc: isEn
-          ? 'Create, edit, and overwrite configuration files'
-          : 'Создание, редактирование и перезапись файлов конфигурации',
-        risk: 'medium',
-        riskLabel: isEn ? 'Medium risk' : 'Средний риск',
-        icon: <Edit3 size={16} className="text-amber-400" />,
-      };
-    case 'shell.exec':
-    case 'terminal.exec':
-    case 'process:exec':
-      return {
-        label: isEn ? 'Execute host terminal commands' : 'Выполнение консольных команд на хосте',
-        desc: isEn
-          ? 'Run CLI utilities (make, docker, git) and OS processes'
-          : 'Запуск CLI-утилит (make, docker, git) и системных процессов в ОС',
-        risk: 'critical',
-        riskLabel: isEn ? 'High risk' : 'Высокий риск',
-        icon: <Terminal size={16} className="text-rose-400" />,
-      };
-    case 'remote.exec':
-      return {
-        label: isEn ? 'Remote command execution (SSH)' : 'Удаленное выполнение команд (SSH)',
-        desc: isEn
-          ? 'Initiate commands and sync configs on remote servers'
-          : 'Инициация команд и синхронизация конфигов на удаленных серверах',
-        risk: 'critical',
-        riskLabel: isEn ? 'High risk' : 'Высокий риск',
-        icon: <Server size={16} className="text-rose-400" />,
-      };
-    case 'network':
-    case 'network.bind':
-    case 'network:listen':
-    case 'network:fetch':
-      return {
-        label: isEn ? 'Network access & local servers' : 'Сетевой доступ и локальные серверы',
-        desc: isEn
-          ? 'Start embedded web servers and send network requests'
-          : 'Запуск встроенных веб-серверов и отправка сетевых запросов',
-        risk: 'medium',
-        riskLabel: isEn ? 'Medium risk' : 'Средний риск',
-        icon: <Globe size={16} className="text-amber-400" />,
-      };
-    case 'secrets':
-    case 'secrets.access':
-      return {
-        label: isEn ? 'Access protected credentials' : 'Доступ к защищенным учетным данным',
-        desc: isEn
-          ? 'Read tokens, access keys, and SSH passwords'
-          : 'Чтение токенов, ключей доступа и SSH-паролей',
-        risk: 'critical',
-        riskLabel: isEn ? 'Critical risk' : 'Критический риск',
-        icon: <Key size={16} className="text-rose-400" />,
-      };
-    case 'contextmenu':
-      return {
-        label: isEn ? 'File explorer context menu' : 'Контекстное меню проводника',
-        desc: isEn
-          ? 'Add custom actions to the file explorer right-click menu'
-          : 'Добавление пользовательских действий в контекстное меню проводника файлов',
-        risk: 'safe',
-        riskLabel: isEn ? 'Safe' : 'Безопасно',
-        icon: <Layers size={16} className="text-emerald-400" />,
-      };
-    case 'toolbar':
-    case 'ui:toolbar-button':
-      return {
-        label: isEn ? 'Action toolbar integration' : 'Интеграция в панель действий (Toolbar)',
-        desc: isEn
-          ? 'Add 1-click action buttons and dropdowns to the top toolbar'
-          : 'Добавление кнопок быстрых действий в верхнюю панель инструментов',
-        risk: 'safe',
-        riskLabel: isEn ? 'Safe' : 'Безопасно',
-        icon: <Layers size={16} className="text-emerald-400" />,
-      };
+function renderPermIcon(iconType: PermIconType): React.ReactNode {
+  switch (iconType) {
+    case 'shield-alert':
+      return <ShieldAlert size={16} className="text-rose-400" />;
+    case 'file':
+      return <FileText size={16} className="text-blue-400" />;
+    case 'edit':
+      return <Edit3 size={16} className="text-amber-400" />;
+    case 'terminal':
+      return <Terminal size={16} className="text-rose-400" />;
+    case 'server':
+      return <Server size={16} className="text-rose-400" />;
+    case 'globe':
+      return <Globe size={16} className="text-amber-400" />;
+    case 'key':
+      return <Key size={16} className="text-rose-400" />;
+    case 'layers':
     default:
-      if (normalized.startsWith('service:') || normalized.startsWith('service.')) {
-        const svc = perm.replace(/^service[:.]/i, '');
-        return {
-          label: isEn ? `Inter-plugin Service: ${svc}` : `Межплагинный сервис: ${svc}`,
-          desc: isEn
-            ? `Calls '${svc}' API methods exposed by dependency plugin`
-            : `Вызовы API методов сервиса '${svc}', предоставляемого зависимым плагином`,
-          risk: 'medium',
-          riskLabel: isEn ? 'Medium risk' : 'Средний риск',
-          icon: <Layers size={16} className="text-teal-400" />,
-        };
-      }
-      if (normalized.startsWith('ui.') || normalized.startsWith('ui:')) {
-        return {
-          label: isEn ? `Interface: ${perm}` : `Интерфейс: ${perm}`,
-          desc: isEn
-            ? 'Embed panels, buttons, and tabs into Config Studio UI'
-            : 'Встраивание панелей, кнопок и вкладок в интерфейс Config Studio',
-          risk: 'safe',
-          riskLabel: isEn ? 'Safe' : 'Безопасно',
-          icon: <Layers size={16} className="text-emerald-400" />,
-        };
-      }
-      return {
-        label: isEn ? `Unknown Permission: ${perm}` : `Неизвестное разрешение: ${perm}`,
-        desc: isEn
-          ? 'Unrecognized capability not defined in Config Studio specification. Exercise extreme caution!'
-          : 'Нераспознанное ядром разрешение вне официальной спецификации Config Studio. Требуется предельное внимание!',
-        risk: 'critical',
-        riskLabel: isEn ? 'Unknown / High Risk' : 'Неизвестно / Высокий риск',
-        icon: <ShieldAlert size={16} className="text-rose-400" />,
-        isUnknown: true,
-      };
+      return <Layers size={16} className="text-emerald-400" />;
   }
 }
 
@@ -221,10 +83,8 @@ export const PluginConsentModal: React.FC<PluginConsentModalProps> = ({
   if (!isOpen || !pending) return null;
 
   const isEn = language === 'en';
-  const permissions = pending.manifest.permissions || (pending.manifest as any).capabilities || [];
-  const metas = permissions.map((p) => getPermissionMeta(p, language));
-  const hasCritical = metas.some((m) => m?.risk === 'critical');
-  const hasUnknown = metas.some((m) => m?.isUnknown);
+  const permissions: string[] = pending.manifest.permissions || (pending.manifest as any).capabilities || [];
+  const { metas, hasCritical, hasUnknown } = evaluatePermissionsRisk(permissions, language);
 
   const hardIssues = (pending.dependencyIssues || []).filter((i) => !i.optional);
   const optIssues = (pending.dependencyIssues || []).filter((i) => i.optional);
@@ -513,7 +373,7 @@ export const PluginConsentModal: React.FC<PluginConsentModalProps> = ({
                     }`}
                   >
                     <div className="p-1.5 rounded-lg bg-black/5 dark:bg-black/30 border border-base-border shrink-0 mt-0.5">
-                      {meta.icon}
+                      {renderPermIcon(meta.iconType)}
                     </div>
 
                     <div className="flex-1 min-w-0">

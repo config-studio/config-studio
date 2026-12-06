@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"config-studio/internal/cspkg"
+	"config-studio/internal/apperr"
 	"config-studio/internal/fsutil"
 )
 
@@ -43,7 +44,7 @@ func (m *Manager) InspectZipWithOptions(r io.Reader, size int64, sourceURL strin
 		return nil, err
 	}
 	if len(data) > maxArchiveSize {
-		return nil, errors.New("archive exceeds maximum allowed size of 50MB")
+		return nil, apperr.New("plugin", apperr.CodePayloadTooLarge, "archive exceeds maximum allowed size of 50MB")
 	}
 
 	sum := sha256.Sum256(data)
@@ -53,11 +54,11 @@ func (m *Manager) InspectZipWithOptions(r io.Reader, size int64, sourceURL strin
 
 	if expected != "" {
 		if !strings.EqualFold(actualHex, expected) {
-			return nil, fmt.Errorf("security violation: package SHA-256 mismatch (expected %s, got %s)", expected, actualHex)
+			return nil, apperr.New("plugin", apperr.CodeForbidden, fmt.Sprintf("security violation: package SHA-256 mismatch (expected %s, got %s)", expected, actualHex))
 		}
 		checksumVerified = true
 	} else if opts.RequireChecksum {
-		return nil, errors.New("security violation: official package is missing required SHA-256 checksum")
+		return nil, apperr.New("plugin", apperr.CodeForbidden, "security violation: official package is missing required SHA-256 checksum")
 	}
 
 	// Create a temporary extraction directory

@@ -94,6 +94,12 @@ export const systemApi = {
     return res.json();
   },
 
+  async getHealth(): Promise<{ status?: string; version?: string } | null> {
+    const res = await webFetch('/api/health', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return res.json().catch(() => null);
+  },
+
   async restartSystem(): Promise<{ success: boolean; message: string }> {
     const res = await webFetch('/api/system/restart', {
       method: 'POST',

@@ -314,16 +314,25 @@ export class PluginLoader {
     this.pluginDisposables.set(pluginId, list);
   }
 
+  /**
+   * Executes a plugin hook or lifecycle callback inside an isolated error boundary
+   * with structured pluginId + hookName logging.
+   */
+  runHookSafely<T>(pluginId: string, hookName: string, fn: () => T): T | undefined {
+    try {
+      return fn();
+    } catch (err) {
+      console.error(`[PluginRuntime] Error in hook "${hookName}" for plugin "${pluginId}":`, err);
+      return undefined;
+    }
+  }
+
   private disposePluginDisposables(pluginId: string) {
     const list = this.pluginDisposables.get(pluginId);
     if (!list || list.length === 0) return;
     this.pluginDisposables.delete(pluginId);
     for (const fn of list) {
-      try {
-        fn();
-      } catch (err) {
-        console.warn(`[PluginLoader] Error in disposable for ${pluginId}:`, err);
-      }
+      this.runHookSafely(pluginId, 'onUnload/disposable', fn);
     }
   }
 

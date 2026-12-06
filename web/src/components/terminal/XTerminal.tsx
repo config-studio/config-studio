@@ -6,6 +6,7 @@ import { RefreshCw, Trash2, Power, Terminal as TerminalIcon, AlertCircle } from 
 import { StatusBadge } from '@config-studio/ui';
 import { SSHHost } from '../../types';
 import { recordDebugEvent } from '../../debug/debugRecorder';
+import { createSshTerminalSocket } from '../../services/transport/terminalSocket';
 
 export interface XTerminalHandle {
   reconnect: () => void;
@@ -207,34 +208,9 @@ export const XTerminal = forwardRef<XTerminalHandle, XTerminalProps>(({
 
     term.writeln(`\x1b[36m[Config Studio SSH]\x1b[0m Connecting to ${host.user}@${host.host}:${host.port || 22}...`);
 
-    // Setup WebSocket
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.host}/api/ssh/ws?web=1`;
-    const ws = new WebSocket(wsUrl);
-    ws.binaryType = 'arraybuffer';
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      // Send Init Payload
-      const initPayload = {
-        type: 'init',
-        host: host.host,
-        port: host.port || 22,
-        user: host.user,
-        authType: host.authType || 'password',
-        password: host.password,
-        privateKey: host.privateKey,
-        passphrase: host.passphrase,
-        identityId: host.identityId,
-        cols: term.cols || 80,
-        rows: term.rows || 24,
-      };
-      ws.send(JSON.stringify(initPayload));
-    };
-
-    ws.onmessage = (event) => {
-      if (typeof event.data === 'string') {
-        const text = event.data;
+    const handleSocketMessage = (data: string | ArrayBuffer) => {
+      if (typeof data === 'string') {
+        const text = data;
         try {
           const msg = JSON.parse(text);
           if (msg.type === 'connected') {
@@ -257,7 +233,6 @@ export const XTerminal = forwardRef<XTerminalHandle, XTerminalProps>(({
           // Plain text response from Go backend
         }
 
-        // Check for server-side status banners sent as plain text
         if (text.includes('SSH Session Connected')) {
           notifyStatus('connected');
           recordDebugEvent('TERMINAL', 'network', `SSH_CONNECTED: Session connected to ${host.user}@${host.host}`, host.host);
@@ -268,27 +243,29 @@ export const XTerminal = forwardRef<XTerminalHandle, XTerminalProps>(({
 
         term.write(text);
       } else {
-        const u8 = new Uint8Array(event.data);
-        term.write(u8);
+        term.write(new Uint8Array(data));
       }
     };
 
-    ws.onerror = () => {
-      notifyStatus('error', 'WebSocket connection failed');
-      recordDebugEvent('RUNTIME_ERROR', 'network', `SSH_GATEWAY_ERROR: Failed to connect to SSH gateway at ${wsUrl}`, wsUrl, {
-        host: host.host,
-        user: host.user,
-        wsUrl,
-      });
-      term.writeln(`\r\n\x1b[31m[Network Error] Failed to connect to SSH gateway.\x1b[0m\r\n`);
-    };
-
-    ws.onclose = () => {
-      if (statusRef.current !== 'error') {
-        notifyStatus('disconnected');
-        recordDebugEvent('TERMINAL', 'network', `SSH_DISCONNECTED: Session closed for ${host.user}@${host.host}`, host.host);
-      }
-    };
+    const { ws, url: wsUrl } = createSshTerminalSocket(host, term.cols || 80, term.rows || 24, {
+      onMessage: handleSocketMessage,
+      onError: () => {
+        notifyStatus('error', 'WebSocket connection failed');
+        recordDebugEvent('RUNTIME_ERROR', 'network', `SSH_GATEWAY_ERROR: Failed to connect to SSH gateway at ${wsUrl}`, wsUrl, {
+          host: host.host,
+          user: host.user,
+          wsUrl,
+        });
+        term.writeln(`\r\n\x1b[31m[Network Error] Failed to connect to SSH gateway.\x1b[0m\r\n`);
+      },
+      onClose: () => {
+        if (statusRef.current !== 'error') {
+          notifyStatus('disconnected');
+          recordDebugEvent('TERMINAL', 'network', `SSH_DISCONNECTED: Session closed for ${host.user}@${host.host}`, host.host);
+        }
+      },
+    });
+    wsRef.current = ws;
 
     // Forward user keystrokes to WebSocket as high-performance binary stream
     const encoder = new TextEncoder();

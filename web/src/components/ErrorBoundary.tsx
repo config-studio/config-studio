@@ -5,6 +5,9 @@ import { CodeBlock, Collapsible, ScrollArea } from '@config-studio/ui';
 
 interface Props {
   children: ReactNode;
+  moduleName?: string;
+  compact?: boolean;
+  onReset?: () => void;
 }
 
 interface State {
@@ -33,7 +36,7 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error('[ConfigStudio] Uncaught render error:', error, errorInfo);
 
     telemetry.captureError(error, {
-      source: 'ErrorBoundary',
+      source: this.props.moduleName ? `ErrorBoundary:${this.props.moduleName}` : 'ErrorBoundary',
       componentStack: errorInfo.componentStack,
     });
   }
@@ -56,10 +59,56 @@ export class ErrorBoundary extends Component<Props, State> {
     });
   };
 
+  private handleReset = () => {
+    this.setState({
+      hasError: false,
+      error: null,
+      errorInfo: null,
+      showDetails: false,
+    });
+    this.props.onReset?.();
+  };
+
   public render() {
     if (this.state.hasError) {
       const errorMsg = this.state.error?.message || 'Неизвестная ошибка интерфейса';
       const stack = this.state.error?.stack || this.state.errorInfo?.componentStack || '';
+
+      if (this.props.compact) {
+        return (
+          <div className="h-full w-full flex flex-col items-center justify-center p-4 bg-base text-[var(--text-primary)] select-none">
+            <div className="max-w-md w-full bg-base-surface border border-rose-500/40 rounded-xl p-4 shadow-lg space-y-3 text-center">
+              <div className="flex items-center justify-center gap-2 text-rose-400 text-xs font-semibold">
+                <AlertTriangle size={16} />
+                <span>
+                  Сбой модуля{this.props.moduleName ? ` «${this.props.moduleName}»` : ''}
+                </span>
+              </div>
+              <div className="text-[11px] font-mono text-rose-300 bg-black/40 p-2.5 rounded-lg border border-rose-950/50 break-words text-left max-h-24 overflow-hidden">
+                {errorMsg}
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={this.handleReset}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent hover:bg-accent-hover text-gray-900 rounded-lg text-xs font-semibold transition"
+                >
+                  <RefreshCw size={12} />
+                  <span>Перезапустить модуль</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={this.handleCopy}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-gray-300 border border-base-border rounded-lg text-xs transition"
+                >
+                  {this.state.copied ? <Check size={12} /> : <Copy size={12} />}
+                  <span>{this.state.copied ? 'Скопировано' : 'Отчёт'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
 
       return (
         <div className="fixed inset-0 bg-[#0f111a] text-white flex flex-col items-center justify-center p-6 select-none z-[99999]">
