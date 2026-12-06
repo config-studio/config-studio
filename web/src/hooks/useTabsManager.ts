@@ -5,6 +5,13 @@ import { revisionHistoryService } from '../services/revisionHistory';
 import { showGlobalToast } from '@config-studio/ui';
 import { openConfirmDialog } from '../services/uiBridge/vanillaControls';
 
+export interface RecentFileEntry {
+  name: string;
+  root: string;
+  path: string;
+  openedAt: string;
+}
+
 export const getTabKey = (tab: { root?: string; path: string; fullRelPath?: string }) =>
   tab.fullRelPath || (tab.root ? `${tab.root}:${tab.path}` : tab.path);
 
@@ -25,6 +32,8 @@ export function useTabsManager({
 }: UseTabsManagerOptions) {
   const [tabs, setTabs] = useState<OpenFile[]>([]);
   const [activeTabKey, setActiveTabKey] = useState<string | null>(null);
+  const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
+  const uiStateLoadedRef = useRef(false);
 
   const currentFile = useMemo(
     () =>
@@ -53,7 +62,40 @@ export function useTabsManager({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [tabs]);
 
-  const openFile = async (filePath: string, rootId?: string, options?: OpenFileOptions) => {
+  const recordRecentFile = (name: string, root: string, path: string) => {
+    if (!path || path.startsWith('sftp://')) return;
+    setRecentFiles((prev) => {
+      const next = [
+        { name, root, path, openedAt: new Date().toISOString() },
+        ...prev.filter((item) => !(item.root === root && item.path === path)),
+      ];
+      return next.slice(0, 10);
+    });
+  };
+
+  // Persist open tabs, activeTabKey, and recentFiles to server ui_state.json (debounced)
+  useEffect(() => {
+    if (!uiStateLoadedRef.current) return;
+    const timer = setTimeout(() => {
+      const openTabs = tabs
+        .filter((t) => !t.path.startsWith('sftp://') && t.root !== '__plugin__')
+        .map((t) => ({ root: t.root || '', path: t.path }));
+      api
+        .saveUIState({
+          openTabs,
+          activeTabKey: activeTabKey || '',
+          recentFiles,
+        })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [tabs, activeTabKey, recentFiles]);
+
+  const openFile = async (
+    filePath: string,
+    rootId?: string,
+    options?: OpenFileOptions & { silent?: boolean }
+  ): Promise<boolean> => {
     let root = rootId || '';
     let cleanPath = filePath;
 
@@ -88,7 +130,7 @@ export function useTabsManager({
           onJumpToLine(options.line!, options.column || 1, true, options.highlight);
         }, 50);
       }
-      return;
+      return true;
     }
 
     try {
@@ -127,14 +169,49 @@ export function useTabsManager({
         return [...prev, newTab];
       });
       setActiveTabKey(fullRelPath);
+      recordRecentFile(fileData.name, tabRoot, fileData.path);
       if (options?.line && onJumpToLine) {
         setTimeout(() => {
           onJumpToLine(options.line!, options.column || 1, true, options.highlight);
         }, 120);
       }
+      return true;
     } catch (err: any) {
-      showGlobalToast(`Ошибка чтения файла: ${err.message}`, 'error');
+      if (!options?.silent) {
+        showGlobalToast(`Ошибка чтения файла: ${err.message}`, 'error');
+      }
+      return false;
     }
+  };
+
+  const restoreFromUIState = async (startupBehavior: 'restore' | 'empty' = 'restore') => {
+    try {
+      const state = await api.getUIState();
+      if (Array.isArray(state.recentFiles)) {
+        setRecentFiles(state.recentFiles);
+      }
+      if (startupBehavior !== 'empty' && Array.isArray(state.openTabs) && state.openTabs.length > 0) {
+        let restoredActive = false;
+        for (const tab of state.openTabs) {
+          if (!tab?.path || tab.path.startsWith('sftp://')) continue;
+          const ok = await openFile(tab.path, tab.root, { silent: true });
+          const key = tab.root ? `${tab.root}:${tab.path}` : tab.path;
+          if (ok && state.activeTabKey && key === state.activeTabKey) {
+            restoredActive = true;
+          }
+        }
+        if (restoredActive && state.activeTabKey) {
+          setActiveTabKey(state.activeTabKey);
+        }
+      }
+    } catch (_) {
+    } finally {
+      uiStateLoadedRef.current = true;
+    }
+  };
+
+  const clearRecentFiles = () => {
+    setRecentFiles([]);
   };
 
   const handleOpenSftpFile = async (host: SSHHost, remotePath: string) => {
@@ -337,6 +414,9 @@ export function useTabsManager({
     setActiveTabKey,
     currentFile,
     currentFileRef,
+    recentFiles,
+    restoreFromUIState,
+    clearRecentFiles,
     getTabKey,
     openFile,
     openCustomTab,

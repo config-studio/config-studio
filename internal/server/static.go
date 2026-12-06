@@ -30,10 +30,34 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	prev := s.config.Get()
+	if req.AuthEnabled && !prev.HasAuthPass && req.AuthPass == "" {
+		jsonError(w, http.StatusBadRequest, "password must be set before enabling authentication")
+		return
+	}
+
 	if err := s.config.Update(req); err != nil {
 		jsonError(w, http.StatusInternalServerError, "failed to update settings: "+err.Error())
 		return
 	}
+
+	authChanged := req.AuthEnabled != prev.AuthEnabled ||
+		(req.AuthUser != "" && req.AuthUser != prev.AuthUser) ||
+		req.AuthPass != ""
+	if authChanged {
+		currentToken := ""
+		if cookie, err := r.Cookie("cs_session"); err == nil {
+			currentToken = cookie.Value
+		}
+		s.sessionsMu.Lock()
+		for tok := range s.sessions {
+			if tok != currentToken {
+				delete(s.sessions, tok)
+			}
+		}
+		s.sessionsMu.Unlock()
+	}
+
 	jsonResponse(w, http.StatusOK, s.config.Get())
 }
 

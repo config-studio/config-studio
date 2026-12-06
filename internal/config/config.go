@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"golang.org/x/crypto/bcrypt"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,6 +27,7 @@ type Settings struct {
 	AuthEnabled   bool   `json:"authEnabled" yaml:"auth_enabled"`
 	AuthUser      string `json:"authUser" yaml:"auth_user"`
 	AuthPass      string `json:"authPass,omitempty" yaml:"auth_pass,omitempty"`
+	HasAuthPass   bool   `json:"hasAuthPass" yaml:"-"`
 	TrustForwardAuth       bool     `json:"trustForwardAuth" yaml:"trust_forward_auth"`
 	TrustedProxies         []string `json:"trustedProxies" yaml:"trusted_proxies"`
 	ApiEnabled             bool     `json:"apiEnabled" yaml:"api_enabled"`
@@ -34,6 +36,8 @@ type Settings struct {
 	StructureGuardEnabled  bool     `json:"structureGuardEnabled" yaml:"structure_guard_enabled"`
 	CriticalPatterns       []string `json:"criticalPatterns" yaml:"critical_patterns"`
 	BottomDockMode         string   `json:"bottomDockMode" yaml:"bottom_dock_mode"`
+	StartupBehavior        string   `json:"startupBehavior" yaml:"startup_behavior,omitempty"`
+	LoginParticlesEnabled  bool     `json:"loginParticlesEnabled" yaml:"login_particles_enabled"`
 }
 
 type Manager struct {
@@ -53,7 +57,7 @@ func DefaultSettings() Settings {
 		IconMime:      "image/svg+xml",
 		AuthEnabled:   false,
 		AuthUser:      "admin",
-		AuthPass:      "admin",
+		AuthPass:      hashPasswordOrFallback("admin"),
 		TrustForwardAuth:       false,
 		TrustedProxies:         []string{"127.0.0.1/32", "::1/128"},
 		ApiEnabled:             false,
@@ -62,7 +66,38 @@ func DefaultSettings() Settings {
 		StructureGuardEnabled:  true,
 		CriticalPatterns:       []string{},
 		BottomDockMode:         "auto",
+		StartupBehavior:        "restore",
+		LoginParticlesEnabled:  true,
 	}
+}
+
+func isBcryptHash(s string) bool {
+	return strings.HasPrefix(s, "$2a$") || strings.HasPrefix(s, "$2b$") || strings.HasPrefix(s, "$2y$")
+}
+
+func hashPassword(plain string) (string, error) {
+	b, err := bcrypt.GenerateFromPassword([]byte(plain), bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+func hashPasswordOrFallback(plain string) string {
+	if h, err := hashPassword(plain); err == nil {
+		return h
+	}
+	return plain
+}
+
+func verifyPassword(stored, candidate string) bool {
+	if stored == "" || candidate == "" {
+		return false
+	}
+	if isBcryptHash(stored) {
+		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(candidate)) == nil
+	}
+	return subtle.ConstantTimeCompare([]byte(stored), []byte(candidate)) == 1
 }
 
 func NewManager(dataDir string) (*Manager, error) {
@@ -123,11 +158,28 @@ func (m *Manager) load() error {
 	if !strings.Contains(string(data), "structure_guard_enabled") {
 		s.StructureGuardEnabled = true
 	}
+	if !strings.Contains(string(data), "login_particles_enabled") {
+		s.LoginParticlesEnabled = true
+	}
 	if s.CriticalPatterns == nil {
 		s.CriticalPatterns = []string{}
 	}
+	if s.StartupBehavior == "" {
+		s.StartupBehavior = "restore"
+	}
+
+	migrated := false
+	if s.AuthPass != "" && !isBcryptHash(s.AuthPass) {
+		if hashed, err := hashPassword(s.AuthPass); err == nil {
+			s.AuthPass = hashed
+			migrated = true
+		}
+	}
 
 	m.current = s
+	if migrated {
+		_ = m.save()
+	}
 	return nil
 }
 
@@ -165,6 +217,7 @@ func (m *Manager) Get() Settings {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	s := m.current
+	s.HasAuthPass = m.current.AuthPass != ""
 	s.AuthPass = "" // Do not leak password in GET responses
 	return s
 }
@@ -175,17 +228,14 @@ func (m *Manager) CheckAuth(user, pass string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	userMatch := subtle.ConstantTimeCompare([]byte(m.current.AuthUser), []byte(user)) == 1
-	passMatch := subtle.ConstantTimeCompare([]byte(m.current.AuthPass), []byte(pass)) == 1
+	passMatch := verifyPassword(m.current.AuthPass, pass)
 	return userMatch && passMatch
 }
 
 func (m *Manager) CheckPass(pass string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	if m.current.AuthPass == "" {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(m.current.AuthPass), []byte(pass)) == 1
+	return verifyPassword(m.current.AuthPass, pass)
 }
 
 func (m *Manager) GetIconMime() string {
@@ -221,7 +271,15 @@ func (m *Manager) Update(s Settings) error {
 		m.current.AuthUser = s.AuthUser
 	}
 	if s.AuthPass != "" {
-		m.current.AuthPass = s.AuthPass
+		if isBcryptHash(s.AuthPass) {
+			m.current.AuthPass = s.AuthPass
+		} else {
+			hashed, err := hashPassword(s.AuthPass)
+			if err != nil {
+				return err
+			}
+			m.current.AuthPass = hashed
+		}
 	}
 	m.current.TrustForwardAuth = s.TrustForwardAuth
 	if s.TrustedProxies != nil {
@@ -248,6 +306,10 @@ func (m *Manager) Update(s Settings) error {
 	if s.BottomDockMode != "" {
 		m.current.BottomDockMode = s.BottomDockMode
 	}
+	if s.StartupBehavior != "" {
+		m.current.StartupBehavior = s.StartupBehavior
+	}
+	m.current.LoginParticlesEnabled = s.LoginParticlesEnabled
 
 	return m.save()
 }

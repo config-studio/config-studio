@@ -1,7 +1,7 @@
 {
   "name": "config-studio-web",
   "private": true,
-  "version": "2.3.20",
+  "version": "2.3.21",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@config-studio/ui": "github:config-studio/config-studio-ui#v1.0.0",
+    "@config-studio/ui": "github:config-studio/config-studio-ui#v1.0.1",
     "@monaco-editor/react": "^4.7.0",
     "@xterm/addon-fit": "^0.11.0",
     "lucide-react": "^1.16.0",

@@ -42,6 +42,7 @@ type Server struct {
 	handler      http.Handler
 	sessionsMu   sync.RWMutex
 	sessions     map[string]time.Time
+	uiStateMu    sync.Mutex
 	proxyClient  *http.Client
 }
 

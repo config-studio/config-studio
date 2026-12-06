@@ -1,4 +1,5 @@
 import {
+  AuthStatus,
   Settings,
   SystemMetrics,
   SystemUpdateInfo,
@@ -7,7 +8,7 @@ import {
 import { webFetch, PreSaveGuardError, remoteEndpoint } from './client';
 
 export const systemApi = {
-  async getAuthStatus(): Promise<{ authRequired: boolean; authenticated: boolean; user: string }> {
+  async getAuthStatus(): Promise<AuthStatus> {
     const res = await webFetch('/api/auth/status');
     if (!res.ok) return { authRequired: false, authenticated: true, user: 'guest' };
     return res.json();
@@ -109,5 +110,27 @@ export const systemApi = {
       throw new Error(err.error || 'Failed to restart server');
     }
     return res.json();
+  },
+
+  async getUIState(): Promise<{
+    openTabs: { root: string; path: string }[];
+    activeTabKey: string;
+    recentFiles: { name: string; root: string; path: string; openedAt: string }[];
+  }> {
+    const res = await webFetch('/api/ui-state');
+    if (!res.ok) return { openTabs: [], activeTabKey: '', recentFiles: [] };
+    return res.json();
+  },
+
+  async saveUIState(state: {
+    openTabs: { root: string; path: string }[];
+    activeTabKey: string;
+    recentFiles: { name: string; root: string; path: string; openedAt: string }[];
+  }): Promise<void> {
+    await webFetch('/api/ui-state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state),
+    });
   },
 };

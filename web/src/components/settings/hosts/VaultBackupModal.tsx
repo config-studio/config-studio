@@ -84,6 +84,7 @@ export const VaultBackupModal: React.FC<VaultBackupModalProps> = ({
             <Input
               type="password"
               peekable
+              autoComplete="new-password"
               label="Мастер-пароль для шифрования архива"
               value={exportPassphrase}
               onChange={(e) => setExportPassphrase(e.target.value)}
@@ -121,6 +122,7 @@ export const VaultBackupModal: React.FC<VaultBackupModalProps> = ({
             <Input
               type="password"
               peekable
+              autoComplete="new-password"
               label="Пароль для расшифровки архива"
               value={importPassphrase}
               onChange={(e) => setImportPassphrase(e.target.value)}

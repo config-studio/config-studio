@@ -1,5 +1,6 @@
 import React from 'react';
-import { LogViewer } from '@config-studio/ui';
+import { LogViewer, Button, EmptyState } from '@config-studio/ui';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { SSHHost } from '../../types';
 import { logStreamService, LogStreamSession } from '../../services/logStream';
 import { LogStreamLauncher } from '../logs/LogStreamLauncher';
@@ -48,6 +49,25 @@ export const LogsDockTab: React.FC<LogsDockTabProps> = ({
             }
             title={sess.title}
             source={sess.source}
+            emptyPlaceholder={
+              sess.status === 'error' ? (
+                <EmptyState
+                  icon={<AlertCircle size={22} className="text-red-400" />}
+                  title="Ошибка подключения к логам"
+                  description={sess.errorMessage || 'Не удалось открыть поток логов'}
+                  action={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={<RefreshCw size={12} />}
+                      onClick={() => logStreamService.reconnect(sess.id)}
+                    >
+                      Переподключиться
+                    </Button>
+                  }
+                />
+              ) : undefined
+            }
             onClear={() => logStreamService.clear(sess.id)}
             onReconnect={() => logStreamService.reconnect(sess.id)}
           />

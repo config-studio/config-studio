@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Settings } from '../types';
 import { translations } from '../utils/i18n';
+import { getLuminance } from '../utils/color';
+import { initLoginParticles } from '../utils/loginParticles';
 import { Card, Input, Button, Badge } from '@config-studio/ui';
 
 interface LoginScreenProps {
@@ -14,8 +16,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLogin }) =
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const t = translations[settings.language] || translations.ru;
+  const particlesEnabled = settings.loginParticlesEnabled !== false;
+  const baseColor = settings.baseColor || '#161b22';
+  const accentColor = settings.accentColor || '#00d2b4';
+  const isDark = settings.themeMode === 'dark' && getLuminance(baseColor) <= 0.55;
+
+  useEffect(() => {
+    if (!particlesEnabled || !canvasRef.current) return;
+    return initLoginParticles(canvasRef.current, {
+      isDark,
+      baseColor,
+      accentColor,
+    });
+  }, [particlesEnabled, isDark, baseColor, accentColor]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,15 +47,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLogin }) =
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-base p-4 select-none">
-      <Card className="w-full max-w-md bg-base-surface border border-base-border rounded-3xl shadow-2xl p-6 sm:p-8">
+    <div className="relative overflow-hidden min-h-[100dvh] w-full flex items-center justify-center bg-base p-4 select-none">
+      {particlesEnabled && (
+        <canvas
+          ref={canvasRef}
+          className="fixed inset-0 pointer-events-none z-0"
+          aria-hidden="true"
+        />
+      )}
+      <Card
+        className={`relative z-10 w-full max-w-md ${
+          particlesEnabled ? 'bg-base-surface/85 backdrop-blur-md' : 'bg-base-surface'
+        } border border-base-border rounded-3xl shadow-2xl p-6 sm:p-8`}
+      >
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center mb-6">
           {settings.hasCustomIcon ? (
             <img
-              src={`/api/branding/icon?t=${Date.now()}`}
+              src="/api/branding/icon"
               alt="Logo"
-              className="w-16 h-16 rounded-2xl object-contain bg-black/20 p-2 mb-4 border border-base-border shadow-lg"
+              className="w-16 h-16 rounded-2xl object-contain mb-4 shadow-lg"
             />
           ) : (
             <div
@@ -80,6 +107,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLogin }) =
           <Input
             label={t.password}
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

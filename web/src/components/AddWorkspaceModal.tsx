@@ -118,14 +118,14 @@ export const AddWorkspaceModal: React.FC<AddWorkspaceModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md">
+    <Modal isOpen={isOpen} onClose={onClose} size="lg">
       <Modal.Header
         title={editingWorkspace ? t.editWorkspaceTitle || 'Настройки рабочей папки' : t.addWorkspaceTitle || 'Добавить рабочую папку в проект'}
         subtitle="Подключение локального или системного каталога хоста в рабочую область (Multi-Root Workspace)"
         icon={editingWorkspace ? <Folder className="w-5 h-5 text-accent" /> : <Folder className="w-5 h-5 text-accent" />}
       />
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
         <Modal.Body className="space-y-4">
           {error && (
             <Callout variant="error">

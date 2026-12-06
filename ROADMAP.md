@@ -371,6 +371,23 @@
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
 
 <details>
+<summary><b>🛡️ Детали релиза v2.3.21: Системные багфиксы ядра (`BUG-001..015`), UX-улучшения (`UX-001..004`) и `@config-studio/ui` v1.0.1</b></summary>
+
+- [x] **Безопасность и бэкенд (`BUG-006`, `BUG-010`, `BUG-011`)**:
+  - [x] Единый маппер `HostToSSHConfig`, закрытие спуфинга заголовков и явная обработка `403 untrusted_proxy` в `/api/auth/status` и `authMiddleware`.
+  - [x] Хеширование `auth_pass` через `bcrypt` с автомиграцией, `hasAuthPass`, запрет включения `AuthEnabled` без пароля и инвалидация прочих сессий при смене учётных данных.
+  - [x] Публичный безопасный `branding` в `GET /api/auth/status` и настройка `login_particles_enabled`.
+- [x] **Фронтенд, i18n и дизайн-система (`@config-studio/ui` `v1.0.1`)**:
+  - [x] Портальный `Dropdown`, padding `Modal.Body`, контраст активной строки `DataTable`, новый `ColorPicker`, скрытие нативного reveal в password-инпутах.
+  - [x] SSE-стрим логов через `webFetch`, передача `SSHHost` в терминал, экран блокировки `403`, `autoComplete` на всех паролях, чистка `DiffEditor`, стабильный `iconVersion`, `StatCard`/`CopyButton` в свойствах файла и аудите, 35 новых ключей i18n + тест паритета `ru.json`/`en.json`.
+- [x] **UX-улучшения (`UX-001..004`)**:
+  - [x] Восстановление открытых вкладок и блок «Недавние файлы» через серверный `GET/PUT /api/ui-state` (`ui_state.json`) с настройкой `startupBehavior`.
+  - [x] Сохранение настроек без закрытия `SettingsModal` и без сброса активной вкладки; 2-колоночная раскладка «Язык + Тема».
+  - [x] Интерактивный Canvas 2D Particle Mesh фон на `LoginScreen` в цветах текущей темы с поддержкой `prefers-reduced-motion`, `visibilitychange` и тумблером в настройках.
+
+</details>
+
+<details>
 <summary><b>🧩 Детали релиза v2.3.20: Внешний @config-studio/ui v1.0.0 & Сквозная модуляризация</b></summary>
 
 - [x] **Вынос дизайн-системы `@config-studio/ui` (`config-studio-ui` `v1.0.0`)**:

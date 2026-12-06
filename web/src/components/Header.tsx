@@ -38,6 +38,7 @@ interface HeaderProps {
   onToggleMobileFiles?: () => void;
   onToggleMobileOutline?: () => void;
   isMobileOutlineOpen?: boolean;
+  iconVersion?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -57,6 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileFiles,
   onToggleMobileOutline,
   isMobileOutlineOpen = false,
+  iconVersion = 0,
 }) => {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isMobileMoreMenuOpen, setIsMobileMoreMenuOpen] = useState(false);
@@ -110,9 +112,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden sm:flex items-center space-x-2">
           {settings.hasCustomIcon ? (
             <img
-              src={`/api/branding/icon?t=${Date.now()}`}
+              src={`/api/branding/icon?v=${iconVersion}`}
               alt="Logo"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain bg-black/10 dark:bg-black/30 p-1 border border-base-border"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0"
             />
           ) : (
             <div

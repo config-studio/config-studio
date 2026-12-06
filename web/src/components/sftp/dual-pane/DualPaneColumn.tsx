@@ -89,11 +89,22 @@ export const DualPaneColumn: React.FC<DualPaneColumnProps> = ({
     {
       key: 'modTime',
       label: 'Изменён',
-      width: '6rem',
+      width: '7.5rem',
       hideBelow: 'md',
       sortable: true,
       cellClassName: 'text-[var(--text-muted)] text-[10px]',
-      render: (item) => item.modTime || '-',
+      render: (item) => {
+        if (!item.modTime) return '-';
+        const d = new Date(item.modTime);
+        return Number.isNaN(d.getTime())
+          ? item.modTime
+          : d.toLocaleString(undefined, {
+              month: 'short',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+      },
     },
     {
       key: 'size',
@@ -233,6 +244,7 @@ export const DualPaneColumn: React.FC<DualPaneColumnProps> = ({
               loadingText="Загрузка каталога..."
               emptyTitle="Каталог пуст"
               activeRowKey={selectedName}
+              inactive={!isActive}
               leadingRow={upRow}
               tableClassName="font-mono text-[11px]"
               rowProps={(item) => ({

@@ -122,17 +122,23 @@ export function subscribeLanguages(listener: () => void): () => void {
  * Retrieves the translation dictionary for a given language,
  * falling back gracefully to English for any missing keys.
  */
-export function getTranslations(lang: string = DEFAULT_LANGUAGE): Record<string, string> {
+export function getTranslations(lang: string = DEFAULT_LANGUAGE): Record<TranslationKey, string> {
   const normalized = (lang || DEFAULT_LANGUAGE).toLowerCase();
 
   if (normalized === 'ru') {
     const custom = customLanguagePacks.get('ru');
-    return custom ? { ...builtInTranslations.ru, ...custom.translations } : builtInTranslations.ru;
+    return (custom ? { ...builtInTranslations.ru, ...custom.translations } : builtInTranslations.ru) as Record<
+      TranslationKey,
+      string
+    >;
   }
 
   if (normalized === 'en') {
     const custom = customLanguagePacks.get('en');
-    return custom ? { ...builtInTranslations.en, ...custom.translations } : builtInTranslations.en;
+    return (custom ? { ...builtInTranslations.en, ...custom.translations } : builtInTranslations.en) as Record<
+      TranslationKey,
+      string
+    >;
   }
 
   const custom = customLanguagePacks.get(normalized);
@@ -140,10 +146,13 @@ export function getTranslations(lang: string = DEFAULT_LANGUAGE): Record<string,
     return {
       ...builtInTranslations.en,
       ...custom.translations,
-    };
+    } as Record<TranslationKey, string>;
   }
 
-  return BUILD_LOCALE === 'en' ? builtInTranslations.en : builtInTranslations.ru;
+  return (BUILD_LOCALE === 'en' ? builtInTranslations.en : builtInTranslations.ru) as Record<
+    TranslationKey,
+    string
+  >;
 }
 
 /**

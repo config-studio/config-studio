@@ -8,7 +8,6 @@ import (
 
 	"config-studio/internal/audit"
 	"config-studio/internal/hosts"
-	"config-studio/internal/ssh"
 )
 
 func (s *Server) handleListHosts(w http.ResponseWriter, r *http.Request) {
@@ -159,20 +158,7 @@ func (s *Server) handleTestHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sshCfg := &ssh.Config{
-		Host:       h.Host,
-		Port:       h.Port,
-		User:       h.User,
-		AuthType:   string(h.AuthType),
-		IdentityID: h.IdentityID,
-		Password:   h.Password,
-		PrivateKey: h.PrivateKey,
-		Passphrase: h.Passphrase,
-		TimeoutSec: h.TimeoutSec,
-	}
-	if h.ProxyJump != "" {
-		sshCfg.JumpHost = &ssh.Config{Host: h.ProxyJump}
-	}
+	sshCfg := HostToSSHConfig(h)
 
 	res := s.ssh.Test(r.Context(), sshCfg)
 	jsonResponse(w, http.StatusOK, res)

@@ -29,6 +29,9 @@ interface EditorProps {
   isTimeMachineOpen?: boolean;
   onToggleTimeMachine?: (open: boolean) => void;
   onRestoreRevision?: (content: string) => void;
+  recentFiles?: { name: string; root: string; path: string; openedAt: string }[];
+  onOpenRecentFile?: (root: string, path: string) => void;
+  onClearRecentFiles?: () => void;
 }
 
 export const Editor: React.FC<EditorProps> = ({
@@ -43,6 +46,9 @@ export const Editor: React.FC<EditorProps> = ({
   isTimeMachineOpen,
   onToggleTimeMachine,
   onRestoreRevision,
+  recentFiles = [],
+  onOpenRecentFile,
+  onClearRecentFiles,
   onSelectTab,
   onCloseTab,
   onChangeContent,
@@ -186,7 +192,25 @@ export const Editor: React.FC<EditorProps> = ({
     setTimeMachineActive(false);
   };
 
-  const handleDiffMount = (_diffEditor: any, monaco: any) => {
+  const diffEditorRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!isTimeMachineActive || !selectedRev) {
+      const ed = diffEditorRef.current;
+      if (ed) {
+        try {
+          const m = ed.getModel?.();
+          ed.setModel?.(null);
+          m?.original?.dispose?.();
+          m?.modified?.dispose?.();
+        } catch (_) {}
+        diffEditorRef.current = null;
+      }
+    }
+  }, [isTimeMachineActive, selectedRev]);
+
+  const handleDiffMount = (diffEditor: any, monaco: any) => {
+    diffEditorRef.current = diffEditor;
     monacoInstanceRef.current = monaco;
     defineCustomTheme(monaco);
     monaco.editor.setTheme(isLight ? 'custom-light' : 'custom-dark');
@@ -312,6 +336,42 @@ export const Editor: React.FC<EditorProps> = ({
             ? 'Выберите файл из проводника слева или перетащите его для редактирования'
             : 'Select a file from the explorer on the left or upload one to edit'}
         </p>
+
+        {recentFiles.length > 0 && onOpenRecentFile && (
+          <div className="mt-6 w-full max-w-md px-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                {settings.language === 'en' ? 'Recent Files' : 'Недавние файлы'}
+              </span>
+              {onClearRecentFiles && (
+                <button
+                  type="button"
+                  onClick={onClearRecentFiles}
+                  className="text-[11px] text-gray-400 hover:text-accent transition cursor-pointer"
+                >
+                  {settings.language === 'en' ? 'Clear' : 'Очистить'}
+                </button>
+              )}
+            </div>
+            <div className="bg-base-surface/60 border border-base-border rounded-xl divide-y divide-base-border/50 overflow-hidden">
+              {recentFiles.slice(0, 6).map((rf) => (
+                <button
+                  key={`${rf.root}:${rf.path}`}
+                  type="button"
+                  onClick={() => onOpenRecentFile(rf.root, rf.path)}
+                  className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-base-surface-hover transition cursor-pointer"
+                >
+                  <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {rf.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)] truncate max-w-[55%]">
+                    {rf.root ? `${rf.root}:${rf.path}` : rf.path}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -508,6 +568,8 @@ export const Editor: React.FC<EditorProps> = ({
                 language={getLanguage(currentFile.name)}
                 original={selectedRev.content}
                 modified={currentFile.content}
+                keepCurrentOriginalModel
+                keepCurrentModifiedModel
                 theme={settings.themeMode === 'dark' ? 'custom-dark' : 'custom-light'}
                 onMount={handleDiffMount}
                 options={{

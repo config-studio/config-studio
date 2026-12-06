@@ -32,6 +32,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onReloadSettings,
   onReloadPlugins,
   onUploadIcon,
+  iconVersion = 0,
   initialTab = 'general',
   onOpenTerminal,
 }) => {
@@ -47,11 +48,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [bottomDockMode, setBottomDockMode] = useState<'auto' | 'always' | 'hidden'>(
     settings.bottomDockMode || 'auto'
   );
+  const [startupBehavior, setStartupBehavior] = useState<'restore' | 'empty'>(
+    settings.startupBehavior || 'restore'
+  );
+  const [loginParticlesEnabled, setLoginParticlesEnabled] = useState<boolean>(
+    settings.loginParticlesEnabled !== false
+  );
 
   // Security state
   const [authEnabled, setAuthEnabled] = useState(settings.authEnabled || false);
   const [authUser, setAuthUser] = useState(settings.authUser || '');
   const [authPass, setAuthPass] = useState('');
+  const [authPassConfirm, setAuthPassConfirm] = useState('');
   const [apiEnabled, setApiEnabled] = useState(settings.apiEnabled !== false);
   const [apiKey, setApiKey] = useState(settings.apiKey || '');
   const [structureGuardEnabled, setStructureGuardEnabled] = useState(
@@ -106,9 +114,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setThemeMode(settings.themeMode || 'dark');
       setLanguage(settings.language || 'ru');
       setBottomDockMode(settings.bottomDockMode || 'auto');
+      setStartupBehavior(settings.startupBehavior || 'restore');
+      setLoginParticlesEnabled(settings.loginParticlesEnabled !== false);
       setAuthEnabled(settings.authEnabled || false);
       setAuthUser(settings.authUser || '');
       setAuthPass('');
+      setAuthPassConfirm('');
       setApiEnabled(settings.apiEnabled !== false);
       setApiKey(settings.apiKey || '');
       setStructureGuardEnabled(settings.structureGuardEnabled !== false);
@@ -116,9 +127,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setTrustedProxies((settings.trustedProxies || []).join('\n'));
       setTrustForwardAuth(settings.trustForwardAuth || false);
       setPluginExecUnrestricted(settings.pluginExecUnrestricted || false);
-      if (initialTab) setActiveTab(initialTab);
     }
-  }, [isOpen, settings, initialTab]);
+  }, [isOpen, settings]);
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   const tabsStripRef = useRef<HTMLDivElement>(null);
 
@@ -135,6 +151,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const t = translations[language] || translations.ru;
 
   const handleSave = async () => {
+    if (authEnabled && !settings.hasAuthPass && !authPass) {
+      showGlobalToast('Задайте пароль перед включением авторизации', 'error');
+      return;
+    }
+    if (authPass && authPass !== authPassConfirm) {
+      showGlobalToast('Введённые пароли не совпадают', 'error');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const parsedPatterns = criticalPatterns
@@ -154,6 +179,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         themeMode,
         language,
         bottomDockMode,
+        startupBehavior,
+        loginParticlesEnabled,
         authEnabled,
         authUser: authUser.trim(),
         authPass: authPass || undefined,
@@ -165,7 +192,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         trustedProxies: parsedProxies,
         trustForwardAuth,
       });
-      onClose();
+      setAuthPass('');
+      setAuthPassConfirm('');
     } catch (err: any) {
       showGlobalToast(`Ошибка сохранения настроек: ${err.message}`, 'error');
     } finally {
@@ -257,7 +285,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               setLanguage={setLanguage}
               bottomDockMode={bottomDockMode}
               setBottomDockMode={setBottomDockMode}
+              startupBehavior={startupBehavior}
+              setStartupBehavior={setStartupBehavior}
+              loginParticlesEnabled={loginParticlesEnabled}
+              setLoginParticlesEnabled={setLoginParticlesEnabled}
               onUploadIcon={onUploadIcon}
+              iconVersion={iconVersion}
               availableLanguages={availableLanguages}
               coreVersion={coreVersion}
               t={t}
@@ -272,6 +305,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               setAuthUser={setAuthUser}
               authPass={authPass}
               setAuthPass={setAuthPass}
+              authPassConfirm={authPassConfirm}
+              setAuthPassConfirm={setAuthPassConfirm}
+              hasAuthPass={settings.hasAuthPass}
               apiEnabled={apiEnabled}
               setApiEnabled={setApiEnabled}
               apiKey={apiKey}
@@ -359,7 +395,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="flex items-center space-x-2.5">
             <Button variant="secondary" size="md" onClick={onClose}>
-              {t.cancel}
+              {t.close || 'Закрыть'}
             </Button>
             <Button
               variant="primary"

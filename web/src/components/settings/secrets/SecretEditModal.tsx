@@ -127,6 +127,7 @@ export const SecretEditModal: React.FC<SecretEditModalProps> = ({
             <Input
               type="password"
               peekable
+              autoComplete="new-password"
               copyable={!!secretValue}
               label={t.secretValueLabel}
               value={secretValue}

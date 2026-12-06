@@ -54,12 +54,7 @@ func (s *Server) handleLogsStream(w http.ResponseWriter, r *http.Request) {
 	if opts.HostID != "" && opts.HostID != "localhost" && opts.HostID != "local" {
 		if s.hosts != nil {
 			if h, err := s.hosts.Get(opts.HostID); err == nil && h != nil {
-				sshCfg = &ssh.Config{
-					Host:       h.Host,
-					Port:       h.Port,
-					User:       h.User,
-					IdentityID: h.IdentityID,
-				}
+				sshCfg = HostToSSHConfig(h)
 			}
 		}
 		if sshCfg == nil && s.fleet != nil {

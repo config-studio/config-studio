@@ -17,6 +17,9 @@ interface SecurityTabProps {
   setAuthUser: (v: string) => void;
   authPass: string;
   setAuthPass: (v: string) => void;
+  authPassConfirm: string;
+  setAuthPassConfirm: (v: string) => void;
+  hasAuthPass?: boolean;
   apiEnabled: boolean;
   setApiEnabled: (v: boolean) => void;
   apiKey: string;
@@ -39,6 +42,9 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
   setAuthUser,
   authPass,
   setAuthPass,
+  authPassConfirm,
+  setAuthPassConfirm,
+  hasAuthPass,
   apiEnabled,
   setApiEnabled,
   apiKey,
@@ -87,6 +93,8 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
             <Input
               label={t.username}
               type="text"
+              name="cs-auth-username"
+              autoComplete="off"
               value={authUser}
               onChange={(e) => setAuthUser(e.target.value)}
               placeholder="admin"
@@ -94,10 +102,34 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
             <Input
               label={t.newPassword}
               type="password"
-              placeholder="••••••••"
+              name="cs-new-auth-password"
+              autoComplete="new-password"
+              peekable
+              placeholder={
+                hasAuthPass
+                  ? 'Введите новый пароль для смены...'
+                  : 'Задайте пароль (обязательно)...'
+              }
               value={authPass}
               onChange={(e) => setAuthPass(e.target.value)}
             />
+            {authPass.length > 0 && (
+              <Input
+                label="Подтвердите новый пароль"
+                type="password"
+                name="cs-confirm-auth-password"
+                autoComplete="new-password"
+                peekable
+                placeholder="Повторите новый пароль..."
+                value={authPassConfirm}
+                onChange={(e) => setAuthPassConfirm(e.target.value)}
+                error={
+                  authPassConfirm.length > 0 && authPassConfirm !== authPass
+                    ? 'Пароли не совпадают'
+                    : undefined
+                }
+              />
+            )}
           </div>
         )}
       </Card>

@@ -10,7 +10,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -197,16 +196,30 @@ func (s *Server) isRequestAuthenticated(r *http.Request) (bool, string) {
 	return false, ""
 }
 
-func isLoopbackOrTest(remoteAddr string) bool {
+func extractRemoteIP(remoteAddr string) string {
 	host, _, err := net.SplitHostPort(remoteAddr)
 	if err != nil {
 		host = remoteAddr
 	}
-	ip := net.ParseIP(strings.TrimSpace(host))
+	return strings.TrimSpace(host)
+}
+
+func isLoopbackOrTest(remoteAddr string) bool {
+	ip := net.ParseIP(extractRemoteIP(remoteAddr))
 	if ip == nil {
 		return false
 	}
 	return ip.IsLoopback() || ip.String() == "192.0.2.1"
+}
+
+func (s *Server) isUntrustedProxyRequest(r *http.Request) bool {
+	if isLoopbackOrTest(r.RemoteAddr) || s.isTrustedProxy(r.RemoteAddr) {
+		return false
+	}
+	return r.Header.Get("X-Forwarded-For") != "" ||
+		r.Header.Get("X-Real-IP") != "" ||
+		r.Header.Get("Forwarded") != "" ||
+		r.Header.Get("X-ConfigStudio-Web") == "1"
 }
 
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
@@ -260,14 +273,7 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 		}
 
 		if !isWebUI && strings.EqualFold(r.Header.Get("Upgrade"), "websocket") && (r.URL.Query().Get("web") == "1" || r.URL.Path == "/api/ssh/ws") {
-			origin := r.Header.Get("Origin")
-			originMatches := false
-			if origin != "" {
-				if u, err := url.Parse(origin); err == nil && strings.EqualFold(u.Host, r.Host) {
-					originMatches = true
-				}
-			}
-			if isLoopbackOrTest(r.RemoteAddr) || s.isTrustedProxy(r.RemoteAddr) || originMatches {
+			if isLoopbackOrTest(r.RemoteAddr) || s.isTrustedProxy(r.RemoteAddr) {
 				isWebUI = true
 			}
 		}
@@ -280,8 +286,16 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
-		// If NOT from Web UI, this is an external REST API request
+		// If NOT from Web UI, check untrusted proxy first, then external REST API access
 		if !isWebUI {
+			if s.isUntrustedProxyRequest(r) {
+				jsonResponse(w, http.StatusForbidden, map[string]any{
+					"error":      "untrusted_proxy",
+					"remoteAddr": extractRemoteIP(r.RemoteAddr),
+					"message":    "Access via untrusted reverse proxy is blocked. Add proxy IP/CIDR to trustedProxies in settings.yaml.",
+				})
+				return
+			}
 			if !settings.ApiEnabled {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusForbidden)
@@ -341,11 +355,28 @@ func (s *Server) handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 		user = "guest"
 	}
 
-	jsonResponse(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"authRequired":  requiresAuth,
 		"authenticated": authed,
 		"user":          user,
-	})
+	}
+	if s.isUntrustedProxyRequest(r) {
+		resp["untrustedProxy"] = true
+		resp["remoteAddr"] = extractRemoteIP(r.RemoteAddr)
+	} else {
+		resp["branding"] = map[string]any{
+			"appTitle":              settings.AppTitle,
+			"themeMode":             settings.ThemeMode,
+			"baseColor":             settings.BaseColor,
+			"accentColor":           settings.AccentColor,
+			"language":              settings.Language,
+			"hasCustomIcon":         settings.HasCustomIcon,
+			"iconMime":              settings.IconMime,
+			"loginParticlesEnabled": settings.LoginParticlesEnabled,
+		}
+	}
+
+	jsonResponse(w, http.StatusOK, resp)
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {

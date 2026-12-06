@@ -367,6 +367,7 @@ export const SSHHostsTab: React.FC<SSHHostsTabProps> = ({
                 label="Пароль"
                 type="password"
                 peekable
+                autoComplete="new-password"
                 placeholder="Введите пароль SSH"
                 value={editingHost.password || ''}
                 onChange={(e) => setEditingHost({ ...editingHost, password: e.target.value })}
@@ -388,6 +389,7 @@ export const SSHHostsTab: React.FC<SSHHostsTabProps> = ({
                   label="Passphrase ключа (если задан)"
                   type="password"
                   peekable
+                  autoComplete="new-password"
                   placeholder="Оставьте пустым, если ключ без пароля"
                   value={editingHost.passphrase || ''}
                   onChange={(e) => setEditingHost({ ...editingHost, passphrase: e.target.value })}

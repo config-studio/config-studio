@@ -33,6 +33,7 @@ export const App: React.FC = () => {
     apiEnabled: false,
     apiKey: '',
     pluginExecUnrestricted: false,
+    loginParticlesEnabled: true,
   });
 
   const [pluginState, setPluginState] = useState<PluginSystemState>(pluginManager.getState());
@@ -45,7 +46,10 @@ export const App: React.FC = () => {
     authRequired: boolean;
     authenticated: boolean;
     user: string;
+    untrustedProxy?: boolean;
+    remoteAddr?: string;
   }>({ authRequired: false, authenticated: true, user: 'guest' });
+  const [iconVersion, setIconVersion] = useState<number>(0);
 
   const [isAddWorkspaceOpen, setIsAddWorkspaceOpen] = useState<boolean>(false);
   const [editingWorkspace, setEditingWorkspace] = useState<WorkspaceRoot | null>(null);
@@ -122,6 +126,9 @@ export const App: React.FC = () => {
     setActiveTabKey,
     currentFile,
     currentFileRef,
+    recentFiles,
+    restoreFromUIState,
+    clearRecentFiles,
     getTabKey,
     openFile,
     openCustomTab,
@@ -161,7 +168,9 @@ export const App: React.FC = () => {
     currentFile,
     setActiveTabKey,
     getTabKey,
-    openFile,
+    openFile: async (path, rootId) => {
+      await openFile(path, rootId);
+    },
   });
 
   // Update dummy reference to point to actual workspaces
@@ -194,9 +203,16 @@ export const App: React.FC = () => {
     try {
       const status = await api.getAuthStatus();
       setAuthStatus(status);
+      if (status.untrustedProxy) {
+        return;
+      }
+      if (status.branding) {
+        setSettings((prev) => ({ ...prev, ...status.branding }));
+      }
       if (!status.authRequired || status.authenticated) {
-        await loadSettings();
+        const loadedSettings = await loadSettings();
         await loadWorkspaces();
+        await restoreFromUIState(loadedSettings?.startupBehavior || 'restore');
         await pluginManager.loadPlugins();
       }
     } catch (e) {
@@ -204,12 +220,14 @@ export const App: React.FC = () => {
     }
   };
 
-  const loadSettings = async () => {
+  const loadSettings = async (): Promise<Settings | null> => {
     try {
       const data = await api.getSettings();
       setSettings(data);
+      return data;
     } catch (e) {
       console.error('Failed to load settings:', e);
+      return null;
     }
   };
 
@@ -322,7 +340,7 @@ export const App: React.FC = () => {
     const favicon = document.getElementById('app-favicon') as HTMLLinkElement;
     if (favicon) {
       if (settings.hasCustomIcon) {
-        favicon.href = `/api/branding/icon?t=${Date.now()}`;
+        favicon.href = `/api/branding/icon?v=${iconVersion}`;
         if (settings.iconMime) {
           favicon.type = settings.iconMime;
         }
@@ -334,7 +352,7 @@ export const App: React.FC = () => {
         favicon.type = 'image/svg+xml';
       }
     }
-  }, [settings.appTitle, settings.hasCustomIcon, settings.iconMime, settings.accentColor, currentFile, currentDir]);
+  }, [settings.appTitle, settings.hasCustomIcon, settings.iconMime, settings.accentColor, currentFile, currentDir, iconVersion]);
 
   // Apply CSS color variables dynamically
   useEffect(() => {
@@ -547,6 +565,7 @@ export const App: React.FC = () => {
   const handleUploadIcon = async (file: File) => {
     const updated = await api.uploadIcon(file);
     setSettings(updated);
+    setIconVersion((v) => v + 1);
   };
 
   const handleToggleTheme = async () => {
@@ -570,6 +589,37 @@ export const App: React.FC = () => {
     setAuthStatus({ authRequired: true, authenticated: false, user: '' });
   };
 
+  const openTerminalWithHost = (host: any) => {
+    setIsBottomDockOpen(true);
+    setActiveBottomDockId('terminal');
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('cs:open-ssh-terminal', { detail: host }));
+    }, 60);
+  };
+
+  // If request came through an untrusted reverse proxy, block workspace UI cleanly
+  if (authStatus.untrustedProxy) {
+    return (
+      <div className="h-[100dvh] w-full flex items-center justify-center bg-base p-6 text-[var(--text-primary)]">
+        <div className="max-w-md w-full bg-base-surface border border-red-500/40 rounded-2xl p-6 shadow-2xl space-y-3">
+          <div className="text-xs font-mono uppercase tracking-wider text-red-400">403 Forbidden</div>
+          <h1 className="text-lg font-semibold">Доступ через недоверенный прокси заблокирован</h1>
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            Запрос поступил с IP-адреса{' '}
+            <code className="px-1.5 py-0.5 rounded bg-black/20 font-mono text-red-300">
+              {authStatus.remoteAddr || 'unknown'}
+            </code>
+            , который не входит в список доверенных прокси.
+          </p>
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            Добавьте IP или CIDR вашего reverse-прокси в поле <code className="font-mono">trusted_proxies</code> в{' '}
+            <code className="font-mono">settings.yaml</code> и перезагрузите страницу.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // If authentication is required and not authenticated, show Login Screen
   if (authStatus.authRequired && !authStatus.authenticated) {
     return <LoginScreen settings={settings} onLogin={handleLogin} />;
@@ -582,6 +632,7 @@ export const App: React.FC = () => {
       {/* Top Header */}
       <Header
         settings={settings}
+        iconVersion={iconVersion}
         currentFile={currentFile}
         currentDir={currentDir}
         isSaving={isSaving}
@@ -645,10 +696,7 @@ export const App: React.FC = () => {
             isMobileDrawerOpen={isMobileFileDrawerOpen}
             onCloseMobileDrawer={() => setIsMobileFileDrawerOpen(false)}
             onOpenSftpFile={handleOpenSftpFile}
-            onOpenTerminalHost={() => {
-              setIsBottomDockOpen(true);
-              setActiveBottomDockId('terminal');
-            }}
+            onOpenTerminalHost={openTerminalWithHost}
             onOpenSettingsSsh={() => {
               setSettingsTab('ssh');
               setIsSettingsOpen(true);
@@ -683,6 +731,11 @@ export const App: React.FC = () => {
               isTimeMachineOpen={isTimeMachineOpen}
               onToggleTimeMachine={setIsTimeMachineOpen}
               onRestoreRevision={handleRestoreRevision}
+              recentFiles={recentFiles}
+              onOpenRecentFile={(root, path) => {
+                void openFile(path, root);
+              }}
+              onClearRecentFiles={clearRecentFiles}
             />
           </ErrorBoundary>
 
@@ -748,15 +801,17 @@ export const App: React.FC = () => {
         setIsSettingsOpen={setIsSettingsOpen}
         settingsTab={settingsTab}
         onSaveSettings={handleSaveSettings}
-        onReloadSettings={loadSettings}
+        onReloadSettings={async () => {
+          await loadSettings();
+        }}
         onReloadPlugins={async () => {
           await pluginManager.loadPlugins();
         }}
         onUploadIcon={handleUploadIcon}
-        onOpenTerminal={() => {
+        iconVersion={iconVersion}
+        onOpenTerminal={(host) => {
           setIsSettingsOpen(false);
-          setIsBottomDockOpen(true);
-          setActiveBottomDockId('terminal');
+          openTerminalWithHost(host);
         }}
         isPropertiesOpen={isPropertiesOpen}
         setIsPropertiesOpen={setIsPropertiesOpen}

@@ -18,6 +18,8 @@ func (s *Server) setupRoutes() {
 	mux.HandleFunc("POST /api/settings", s.handleUpdateSettings)
 	mux.HandleFunc("POST /api/settings/icon", s.handleUploadIcon)
 	mux.HandleFunc("GET /api/branding/icon", s.handleGetIcon)
+	mux.HandleFunc("GET /api/ui-state", s.handleGetUIState)
+	mux.HandleFunc("PUT /api/ui-state", s.handleSaveUIState)
 
 	// Workspace APIs (Multi-Root)
 	mux.HandleFunc("GET /api/workspaces", s.handleListWorkspaces)

@@ -16,7 +16,7 @@ import { OpenFile, Settings, FileRevision } from '../types';
 import { translations } from '../utils/i18n';
 import { computeSHA256, formatBytes, copyToClipboard } from '../utils/color';
 import { api } from '../services/api';
-import { Modal, Button, Badge, List, ListItem } from '@config-studio/ui';
+import { Modal, Button, Badge, List, ListItem, StatCard, CopyButton } from '@config-studio/ui';
 import { openConfirmDialog } from '../services/uiBridge/vanillaControls';
 
 interface FilePropertiesModalProps {
@@ -157,24 +157,9 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-black/20 border border-base-border">
-                <span className="text-[10px] text-gray-400 block">{t.fileSize}</span>
-                <span className="text-sm font-semibold text-gray-100 mt-0.5 block">
-                  {formatBytes(byteSize)}
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-black/20 border border-base-border">
-                <span className="text-[10px] text-gray-400 block">{t.lineCount}</span>
-                <span className="text-sm font-semibold text-gray-100 mt-0.5 block">
-                  {lineCount}
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-black/20 border border-base-border">
-                <span className="text-[10px] text-gray-400 block">{t.wordCount}</span>
-                <span className="text-sm font-semibold text-gray-100 mt-0.5 block">
-                  {wordCount}
-                </span>
-              </div>
+              <StatCard label={t.fileSize} value={formatBytes(byteSize)} />
+              <StatCard label={t.lineCount} value={lineCount} />
+              <StatCard label={t.wordCount} value={wordCount} />
             </div>
 
             <div>
@@ -186,15 +171,7 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
                 <code className="flex-1 font-mono text-[11px] text-gray-300 truncate select-all">
                   {sha256}
                 </code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCopyHash}
-                  icon={copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  className={copied ? 'text-emerald-400' : ''}
-                >
-                  {copied ? t.copied : t.copy}
-                </Button>
+                <CopyButton value={sha256} label={t.copy} copiedLabel={t.copied} size="sm" />
               </div>
             </div>
 
@@ -335,22 +312,9 @@ export const FilePropertiesModal: React.FC<FilePropertiesModalProps> = ({
         )}
       </Modal.Body>
 
-      <Modal.Footer justify={onOpenTimeMachine && file.revisions.length > 0 ? 'between' : 'end'}>
-        {onOpenTimeMachine && file.revisions.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<History className="w-3.5 h-3.5 text-accent" />}
-            onClick={() => {
-              onClose();
-              onOpenTimeMachine();
-            }}
-          >
-            {settings.language === 'ru' ? 'Time Machine (2 клика)' : 'Time Machine'}
-          </Button>
-        )}
+      <Modal.Footer justify="end">
         <Button variant="secondary" size="sm" onClick={onClose}>
-          {t.cancel}
+          {t.close || t.cancel}
         </Button>
       </Modal.Footer>
     </Modal>

@@ -72,20 +72,6 @@ export function useWorkspaceTree({
         setCurrentDir(targetDir);
         setDirItems(targetItems);
       }
-
-      if (!hasAutoOpenedRef.current && tabs.length === 0 && targetItems.length > 0) {
-        const first = targetItems.find(
-          (i) =>
-            !i.isDir &&
-            (i.extension === '.yml' ||
-              i.extension === '.yaml' ||
-              i.extension === '.json')
-        );
-        if (first) {
-          hasAutoOpenedRef.current = true;
-          openFile(first.path, root);
-        }
-      }
     } catch (err: any) {
       console.error(`Failed to list directory for root ${root}:`, err);
       setItemsByRoot((prev) => ({

@@ -17,7 +17,7 @@ import {
 import { AuditEvent } from '../../../types';
 import { api } from '../../../services/api';
 import { telemetry } from '../../../services/telemetry';
-import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast, CodeBlock, Collapsible } from '@config-studio/ui';
+import { ScrollArea, Card, Input, Button, Badge, List, ListItem, showGlobalToast, CodeBlock, Collapsible, CopyButton } from '@config-studio/ui';
 
 interface AuditTabProps {
   t: any;
@@ -367,11 +367,31 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
                   </>
                 }
                 actions={
-                  <div className="text-right shrink-0 text-[10px] text-gray-600 dark:text-gray-400">
-                    <div>{dateStr}</div>
-                    <div className="text-gray-500 dark:text-gray-400 font-mono">
-                      {evt.user} {evt.source ? `[${evt.source}]` : ''} {evt.ip ? `(${evt.ip})` : ''}
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <div className="text-right text-[10px] text-gray-600 dark:text-gray-400">
+                      <div>{dateStr}</div>
+                      <div className="text-gray-500 dark:text-gray-400 font-mono">
+                        {evt.user} {evt.source ? `[${evt.source}]` : ''} {evt.ip ? `(${evt.ip})` : ''}
+                      </div>
                     </div>
+                    <CopyButton
+                      size="sm"
+                      value={JSON.stringify(
+                        {
+                          timestamp: evt.timestamp,
+                          target: evt.target,
+                          category: evt.category,
+                          severity: evt.severity,
+                          action: evt.action,
+                          user: evt.user,
+                          source: evt.source,
+                          ip: evt.ip,
+                          details: evt.details,
+                        },
+                        null,
+                        2
+                      )}
+                    />
                   </div>
                 }
                 footer={
@@ -379,6 +399,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({ t }) => {
                     <Collapsible
                       variant="ghost"
                       dense
+                      className="border-0"
                       title={<span className="text-[11px] text-accent">{isExpanded ? t.hideDetails : t.showDetails}</span>}
                       open={isExpanded}
                       onOpenChange={(open) => setExpandedAuditId(open ? evt.id : null)}

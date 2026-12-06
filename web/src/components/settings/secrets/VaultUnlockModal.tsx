@@ -29,8 +29,8 @@ export const VaultUnlockModal: React.FC<VaultUnlockModalProps> = ({
         title={t.unlockModalTitle}
         icon={<Lock className="w-4 h-4 text-accent" />}
       />
-      <form onSubmit={onSubmit}>
-        <Modal.Body className="p-5 space-y-4">
+      <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0">
+        <Modal.Body className="space-y-4">
           <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
             {t.privilegedLockedHelp}
           </p>
@@ -38,6 +38,7 @@ export const VaultUnlockModal: React.FC<VaultUnlockModalProps> = ({
           <Input
             type="password"
             peekable
+            autoComplete="current-password"
             value={unlockPassword}
             onChange={(e) => setUnlockPassword(e.target.value)}
             placeholder={t.unlockPasswordPlaceholder}

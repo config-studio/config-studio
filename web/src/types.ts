@@ -11,6 +11,7 @@ export interface Settings {
   authEnabled: boolean;
   authUser: string;
   authPass?: string;
+  hasAuthPass?: boolean;
   apiEnabled: boolean;
   apiKey?: string;
   pluginExecUnrestricted?: boolean;
@@ -19,6 +20,28 @@ export interface Settings {
   trustedProxies?: string[];
   trustForwardAuth?: boolean;
   bottomDockMode?: 'auto' | 'always' | 'hidden';
+  startupBehavior?: 'restore' | 'empty';
+  loginParticlesEnabled?: boolean;
+}
+
+export interface PublicBranding {
+  appTitle: string;
+  themeMode: 'dark' | 'light';
+  baseColor: string;
+  accentColor: string;
+  language: Language;
+  hasCustomIcon: boolean;
+  iconMime?: string;
+  loginParticlesEnabled?: boolean;
+}
+
+export interface AuthStatus {
+  authRequired: boolean;
+  authenticated: boolean;
+  user: string;
+  untrustedProxy?: boolean;
+  remoteAddr?: string;
+  branding?: PublicBranding;
 }
 
 export interface LanguagePackDef {

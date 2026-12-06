@@ -18,7 +18,7 @@ import { Settings, SystemUpdateInfo } from '../../../types';
 import { api } from '../../../services/api';
 import { LanguageMeta } from '../../../utils/i18n';
 import { PRESET_BASE_COLORS, PRESET_ACCENT_COLORS } from '../types';
-import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea } from '@config-studio/ui';
+import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea, ColorPicker, Toggle } from '@config-studio/ui';
 
 interface GeneralTabProps {
   settings: Settings;
@@ -34,7 +34,12 @@ interface GeneralTabProps {
   setLanguage: (v: string) => void;
   bottomDockMode: 'auto' | 'always' | 'hidden';
   setBottomDockMode: (v: 'auto' | 'always' | 'hidden') => void;
+  startupBehavior: 'restore' | 'empty';
+  setStartupBehavior: (v: 'restore' | 'empty') => void;
+  loginParticlesEnabled: boolean;
+  setLoginParticlesEnabled: (v: boolean) => void;
   onUploadIcon: (file: File) => Promise<void>;
+  iconVersion?: number;
   availableLanguages: LanguageMeta[];
   coreVersion?: string;
   t: any;
@@ -54,7 +59,12 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   setLanguage,
   bottomDockMode,
   setBottomDockMode,
+  startupBehavior,
+  setStartupBehavior,
+  loginParticlesEnabled,
+  setLoginParticlesEnabled,
   onUploadIcon,
+  iconVersion = 0,
   availableLanguages,
   coreVersion,
   t,
@@ -150,9 +160,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         />
       </div>
 
-      {/* Language Selector Dropdown (Dropdown v2 - Constrained width) */}
-      {availableLanguages.length > 1 && (
-        <div className="max-w-md">
+      {/* Language & Theme (2-column grid) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+        {availableLanguages.length > 1 && (
           <Dropdown
             label={
               <span className="flex items-center space-x-2">
@@ -165,33 +175,32 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             options={languageOptions}
             size="md"
           />
-        </div>
-      )}
+        )}
 
-      {/* Theme Mode Switch */}
-      <div>
-        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-          {t.theme}
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            type="button"
-            variant={themeMode === 'dark' ? 'primary' : 'secondary'}
-            size="md"
-            onClick={() => setThemeMode('dark')}
-            icon={<Moon className="w-3.5 h-3.5" />}
-          >
-            {t.themeDark}
-          </Button>
-          <Button
-            type="button"
-            variant={themeMode === 'light' ? 'primary' : 'secondary'}
-            size="md"
-            onClick={() => setThemeMode('light')}
-            icon={<Sun className="w-3.5 h-3.5" />}
-          >
-            {t.themeLight}
-          </Button>
+        <div className={availableLanguages.length <= 1 ? 'max-w-md' : ''}>
+          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+            {t.theme}
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              type="button"
+              variant={themeMode === 'dark' ? 'primary' : 'secondary'}
+              size="md"
+              onClick={() => setThemeMode('dark')}
+              icon={<Moon className="w-3.5 h-3.5" />}
+            >
+              {t.themeDark}
+            </Button>
+            <Button
+              type="button"
+              variant={themeMode === 'light' ? 'primary' : 'secondary'}
+              size="md"
+              onClick={() => setThemeMode('light')}
+              icon={<Sun className="w-3.5 h-3.5" />}
+            >
+              {t.themeLight}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -204,9 +213,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         <div className="flex items-center space-x-4">
           <div className="w-14 h-14 rounded-2xl border border-base-border bg-gray-100 dark:bg-black/30 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner">
             {iconPreview ? (
-              <img src={iconPreview} alt="Preview" className="w-full h-full object-contain p-1" />
+              <img src={iconPreview} alt="Preview" className="w-full h-full object-contain" />
             ) : settings.hasCustomIcon ? (
-              <img src={`/api/branding/icon?t=${Date.now()}`} alt="Current Icon" className="w-full h-full object-contain p-1" />
+              <img src={`/api/branding/icon?v=${iconVersion}`} alt="Current Icon" className="w-full h-full object-contain" />
             ) : (
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm text-slate-900 shadow-sm"
@@ -266,20 +275,12 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             </button>
           ))}
         </div>
-        <div className="flex items-center space-x-2 mt-2">
-          <input
-            type="color"
-            value={baseColor}
-            onChange={(e) => setBaseColor(e.target.value)}
-            className="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent"
-          />
-          <input
-            type="text"
-            value={baseColor}
-            onChange={(e) => setBaseColor(e.target.value)}
-            className="w-28 px-2.5 py-1 bg-gray-100 dark:bg-black/30 border border-base-border rounded-xl text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:border-accent"
-          />
-        </div>
+        <ColorPicker
+          value={baseColor}
+          onChange={setBaseColor}
+          presets={PRESET_BASE_COLORS.map((p) => p.hex)}
+          className="mt-2"
+        />
       </div>
 
       {/* Accent Color */}
@@ -307,19 +308,36 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             </button>
           ))}
         </div>
-        <div className="flex items-center space-x-2 mt-2">
-          <input
-            type="color"
-            value={accentColor}
-            onChange={(e) => setAccentColor(e.target.value)}
-            className="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent"
-          />
-          <input
-            type="text"
-            value={accentColor}
-            onChange={(e) => setAccentColor(e.target.value)}
-            className="w-28 px-2.5 py-1 bg-gray-100 dark:bg-black/30 border border-base-border rounded-xl text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:border-accent"
-          />
+        <ColorPicker
+          value={accentColor}
+          onChange={setAccentColor}
+          presets={PRESET_ACCENT_COLORS.map((p) => p.hex)}
+          className="mt-2"
+        />
+      </div>
+
+      {/* Startup Behavior (UX-001) */}
+      <div>
+        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+          {language === 'en' ? 'Startup Behavior' : 'При запуске'}
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            type="button"
+            variant={startupBehavior === 'restore' ? 'primary' : 'secondary'}
+            size="md"
+            onClick={() => setStartupBehavior('restore')}
+          >
+            {language === 'en' ? 'Restore Open Tabs' : 'Восстанавливать вкладки'}
+          </Button>
+          <Button
+            type="button"
+            variant={startupBehavior === 'empty' ? 'primary' : 'secondary'}
+            size="md"
+            onClick={() => setStartupBehavior('empty')}
+          >
+            {language === 'en' ? 'Start Empty' : 'С чистого листа'}
+          </Button>
         </div>
       </div>
 
@@ -367,6 +385,23 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Animated Login Background Toggle (UX-004) */}
+      <Card className="p-4 flex items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+            {t.loginParticlesEnabled}
+          </div>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+            {t.loginParticlesEnabledDesc}
+          </p>
+        </div>
+        <Toggle
+          checked={loginParticlesEnabled}
+          onChange={setLoginParticlesEnabled}
+          size="md"
+        />
+      </Card>
 
       {/* Core Version & In-Place Self-Updater (CORE-001) */}
       <Card className="p-4 space-y-3">
