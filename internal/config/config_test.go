@@ -91,8 +91,9 @@ func TestPasswordRedaction(t *testing.T) {
 	}
 
 	_ = mgr.Update(Settings{
-		AuthUser: "admin",
-		AuthPass: "supersecret",
+		AuthEnabled: true,
+		AuthUser:    "admin",
+		AuthPass:    "supersecret",
 	})
 
 	// Get() MUST NEVER expose AuthPass
@@ -179,8 +180,9 @@ func TestConstantTimeAuth(t *testing.T) {
 
 	mgr, _ := NewManager(tmpDir)
 	_ = mgr.Update(Settings{
-		AuthUser: "admin",
-		AuthPass: "super-secret-password-1234",
+		AuthEnabled: true,
+		AuthUser:    "admin",
+		AuthPass:    "super-secret-password-1234",
 	})
 
 	if !mgr.CheckAuth("admin", "super-secret-password-1234") {

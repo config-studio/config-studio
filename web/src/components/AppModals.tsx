@@ -20,6 +20,7 @@ interface AppModalsProps {
   onReloadSettings: () => Promise<void>;
   onReloadPlugins: () => Promise<void>;
   onUploadIcon: (file: File) => Promise<void>;
+  onResetIcon?: () => Promise<void>;
   iconVersion?: number;
   onOpenTerminal: (host: SSHHost) => void;
   // File properties
@@ -54,6 +55,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
   onReloadSettings,
   onReloadPlugins,
   onUploadIcon,
+  onResetIcon,
   iconVersion = 0,
   onOpenTerminal,
   isPropertiesOpen,
@@ -85,6 +87,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
             onReloadSettings={onReloadSettings}
             onReloadPlugins={onReloadPlugins}
             onUploadIcon={onUploadIcon}
+            onResetIcon={onResetIcon}
             iconVersion={iconVersion}
             initialTab={settingsTab}
             onOpenTerminal={onOpenTerminal}

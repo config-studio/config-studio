@@ -1,0 +1,41 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    
+    <linearGradient id="accent-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18f7dc" />
+      <stop offset="100%" stop-color="#00b49a" />
+    </linearGradient>
+
+    
+    <filter id="top-glow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="blur" />
+      <feComponentTransfer in="blur" result="softBlur">
+        <feFuncA type="linear" slope="0.65" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="softBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="#15181f" stroke="#2d3440" stroke-width="10" />
+
+  
+  <line x1="198" y1="150" x2="404" y2="150" stroke="#565f6e" stroke-width="24" stroke-linecap="round" />
+
+  <path d="M106 110 L164 150 L106 190" stroke="url(#accent-grad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" filter="url(#top-glow)" />
+
+  
+  <path d="M160 228 V376 H244" stroke="#565f6e" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="160" y1="278" x2="244" y2="278" stroke="#565f6e" stroke-width="24" stroke-linecap="round" />
+
+  
+  <path d="M226 252 L264 278 L226 304" stroke="url(#accent-grad)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M226 350 L264 376 L226 402" stroke="url(#accent-grad)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <line x1="306" y1="278" x2="404" y2="278" stroke="#f2f6fa" stroke-width="24" stroke-linecap="round" />
+  <line x1="306" y1="376" x2="366" y2="376" stroke="#f2f6fa" stroke-width="24" stroke-linecap="round" />
+</svg>

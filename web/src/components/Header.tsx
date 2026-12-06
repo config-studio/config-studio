@@ -17,6 +17,7 @@ import { Settings, OpenFile, HeaderItemDef } from '../types';
 import { translations, Language } from '../utils/i18n';
 import { TreeAsciiIcon, IconButton } from '@config-studio/ui';
 import { FileQuickSearch } from './header/FileQuickSearch';
+import { AppLogo } from './AppLogo';
 
 interface HeaderProps {
   settings: Settings;
@@ -117,12 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0"
             />
           ) : (
-            <div
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-xs sm:text-sm shadow-md text-slate-900 shrink-0"
-              style={{ backgroundColor: settings.accentColor }}
-            >
-              {(settings.appTitle || 'CS').substring(0, 2).toUpperCase()}
-            </div>
+            <AppLogo accentColor={settings.accentColor} className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
           )}
           <span className="font-semibold text-sm sm:text-base tracking-tight text-gray-900 dark:text-white whitespace-nowrap hidden sm:inline">
             {settings.appTitle}

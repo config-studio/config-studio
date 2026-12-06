@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-
-	"config-studio/internal/config"
 )
 
 func init() {
@@ -25,13 +23,14 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
-	req, ok := decodeJSON[config.Settings](w, r, maxJSONBodyBytes)
-	if !ok {
+	prev := s.config.Get()
+	req := prev
+	req.AuthPass = ""
+	if !decodeJSONInto(w, r, maxJSONBodyBytes, &req) {
 		return
 	}
 
-	prev := s.config.Get()
-	if req.AuthEnabled && !prev.HasAuthPass && req.AuthPass == "" {
+	if req.AuthEnabled && !prev.HasAuthPass && strings.TrimSpace(req.AuthPass) == "" {
 		jsonError(w, http.StatusBadRequest, "password must be set before enabling authentication")
 		return
 	}
@@ -79,6 +78,14 @@ func (s *Server) handleUploadIcon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	jsonResponse(w, http.StatusOK, s.config.Get())
+}
+
+func (s *Server) handleResetIcon(w http.ResponseWriter, r *http.Request) {
+	if err := s.config.ResetIcon(); err != nil {
+		jsonError(w, http.StatusInternalServerError, "failed to reset icon: "+err.Error())
+		return
+	}
 	jsonResponse(w, http.StatusOK, s.config.Get())
 }
 

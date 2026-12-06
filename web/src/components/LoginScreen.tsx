@@ -5,6 +5,7 @@ import { translations } from '../utils/i18n';
 import { getLuminance } from '../utils/color';
 import { initLoginParticles } from '../utils/loginParticles';
 import { Card, Input, Button, Badge } from '@config-studio/ui';
+import { AppLogo } from './AppLogo';
 
 interface LoginScreenProps {
   settings: Settings;
@@ -69,12 +70,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLogin }) =
               className="w-16 h-16 rounded-2xl object-contain mb-4 shadow-lg"
             />
           ) : (
-            <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-2xl shadow-xl text-slate-900 mb-4"
-              style={{ backgroundColor: settings.accentColor }}
-            >
-              {(settings.appTitle || 'CS').substring(0, 2).toUpperCase()}
-            </div>
+            <AppLogo accentColor={settings.accentColor} className="w-16 h-16 mb-4 drop-shadow-lg" />
           )}
           <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
             {settings.appTitle}
@@ -128,10 +124,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLogin }) =
             {loading ? '...' : t.signIn}
           </Button>
         </form>
-
-        <p className="text-[11px] text-gray-400 text-center mt-6">
-          Config Studio • Cloud Config Editor
-        </p>
       </Card>
     </div>
   );

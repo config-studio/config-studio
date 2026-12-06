@@ -1,4 +1,8 @@
-﻿# Config Studio 🚀
+﻿<p align="center">
+  <img src="docs/logo.svg" alt="Config Studio" width="96" height="96" />
+</p>
+
+# Config Studio 🚀
 
 [![Build & Release](https://github.com/config-studio/config-studio/actions/workflows/build.yml/badge.svg)](https://github.com/config-studio/config-studio/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/config-studio/config-studio?color=blue)](https://github.com/config-studio/config-studio/releases)

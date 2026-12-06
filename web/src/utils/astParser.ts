@@ -6,7 +6,7 @@ export function parseContentToOutline(
   content: string,
   language: string,
   filename: string
-): { outline: OutlineNode[]; error?: string } {
+): { outline: OutlineNode[]; error?: string; errorLine?: number; errorCol?: number } {
   if (!content.trim()) {
     return { outline: [] };
   }
@@ -52,16 +52,25 @@ export function parseContentToOutline(
   return { outline: [] };
 }
 
-function parseYaml(content: string): { outline: OutlineNode[]; error?: string } {
+function parseYaml(content: string): {
+  outline: OutlineNode[];
+  error?: string;
+  errorLine?: number;
+  errorCol?: number;
+} {
   try {
     const lineCounter = new LineCounter();
     const doc = parseDocument(content, { lineCounter, keepSourceTokens: true });
 
     if (doc.errors.length > 0) {
       const firstErr = doc.errors[0];
+      const errLine = firstErr.linePos?.[0]?.line ?? 1;
+      const errCol = firstErr.linePos?.[0]?.col;
       return {
         outline: [],
-        error: `YAML Syntax Error (line ${firstErr.linePos ? firstErr.linePos[0].line : 1}): ${firstErr.message}`,
+        error: `YAML Syntax Error (line ${errLine}): ${firstErr.message}`,
+        errorLine: errLine,
+        errorCol: errCol,
       };
     }
 
@@ -186,7 +195,13 @@ function parseYaml(content: string): { outline: OutlineNode[]; error?: string } 
 
     return { outline: root.children || [root] };
   } catch (err: any) {
-    return { outline: [], error: err.message || 'Failed to parse YAML' };
+    const msg = err?.message || 'Failed to parse YAML';
+    const match = typeof msg === 'string' ? msg.match(/\bline\s+(\d+)/i) : null;
+    return {
+      outline: [],
+      error: msg,
+      errorLine: match ? Number(match[1]) : undefined,
+    };
   }
 }
 

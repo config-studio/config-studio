@@ -57,7 +57,7 @@ func DefaultSettings() Settings {
 		IconMime:      "image/svg+xml",
 		AuthEnabled:   false,
 		AuthUser:      "admin",
-		AuthPass:      hashPasswordOrFallback("admin"),
+		AuthPass:      "",
 		TrustForwardAuth:       false,
 		TrustedProxies:         []string{"127.0.0.1/32", "::1/128"},
 		ApiEnabled:             false,
@@ -270,7 +270,9 @@ func (m *Manager) Update(s Settings) error {
 	if s.AuthUser != "" {
 		m.current.AuthUser = s.AuthUser
 	}
-	if s.AuthPass != "" {
+	if !s.AuthEnabled {
+		m.current.AuthPass = ""
+	} else if s.AuthPass != "" {
 		if isBcryptHash(s.AuthPass) {
 			m.current.AuthPass = s.AuthPass
 		} else {
@@ -347,5 +349,17 @@ func (m *Manager) SaveIcon(src io.Reader, filename string) error {
 
 	m.current.HasCustomIcon = true
 	m.current.IconMime = mime
+	return m.save()
+}
+
+func (m *Manager) ResetIcon() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if err := os.Remove(m.IconPath()); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	m.current.HasCustomIcon = false
+	m.current.IconMime = "image/svg+xml"
 	return m.save()
 }

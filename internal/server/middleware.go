@@ -22,22 +22,29 @@ const (
 )
 
 func decodeJSON[T any](w http.ResponseWriter, r *http.Request, maxBytes int64) (T, bool) {
-	var zero T
+	var req T
+	if !decodeJSONInto(w, r, maxBytes, &req) {
+		var zero T
+		return zero, false
+	}
+	return req, true
+}
+
+func decodeJSONInto[T any](w http.ResponseWriter, r *http.Request, maxBytes int64, dst *T) bool {
 	if maxBytes <= 0 {
 		maxBytes = maxJSONBodyBytes
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
-	var req T
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
 			jsonError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("request body exceeds limit of %d bytes", maxBytes))
-			return zero, false
+			return false
 		}
 		jsonError(w, http.StatusBadRequest, "invalid JSON payload: "+err.Error())
-		return zero, false
+		return false
 	}
-	return req, true
+	return true
 }
 
 func decodeOptionalJSON[T any](w http.ResponseWriter, r *http.Request, maxBytes int64) (T, bool) {

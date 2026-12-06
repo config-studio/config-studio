@@ -69,12 +69,6 @@ export function initLoginParticles(
   const isBaseLight = getLuminance(safeBase) > 0.55;
   const lightBase = isBaseLight ? safeBase : '#f8fafc';
 
-  const reducedMotionQuery =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-  const prefersReducedMotion = Boolean(reducedMotionQuery?.matches);
-
   let rafId = 0;
   let running = true;
   let w = 0;
@@ -236,12 +230,6 @@ export function initLoginParticles(
     drawDots();
   }
 
-  function renderStaticFrame() {
-    if (!ctx) return;
-    baseBackground();
-    drawNetwork(false);
-  }
-
   function draw() {
     if (!running || !ctx) return;
     if (document.visibilityState === 'hidden') {
@@ -273,12 +261,9 @@ export function initLoginParticles(
   };
   const onResize = () => {
     resize();
-    if (prefersReducedMotion) {
-      renderStaticFrame();
-    }
   };
   const onVisibilityChange = () => {
-    if (!running || prefersReducedMotion) return;
+    if (!running) return;
     if (document.visibilityState === 'hidden') {
       if (rafId) {
         cancelAnimationFrame(rafId);
@@ -291,19 +276,13 @@ export function initLoginParticles(
 
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibilityChange);
-  if (!prefersReducedMotion) {
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
-    window.addEventListener('mouseout', onMouseOut, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
-  }
+  window.addEventListener('mousemove', onMouseMove, { passive: true });
+  window.addEventListener('mouseout', onMouseOut, { passive: true });
+  window.addEventListener('touchmove', onTouchMove, { passive: true });
+  window.addEventListener('touchend', onTouchEnd, { passive: true });
 
   resize();
-  if (prefersReducedMotion) {
-    renderStaticFrame();
-  } else {
-    rafId = requestAnimationFrame(draw);
-  }
+  rafId = requestAnimationFrame(draw);
 
   return () => {
     running = false;
@@ -313,11 +292,9 @@ export function initLoginParticles(
     }
     window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    if (!prefersReducedMotion) {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseout', onMouseOut);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    }
+    window.removeEventListener('mousemove', onMouseMove);
+    window.removeEventListener('mouseout', onMouseOut);
+    window.removeEventListener('touchmove', onTouchMove);
+    window.removeEventListener('touchend', onTouchEnd);
   };
 }

@@ -19,8 +19,10 @@ import { ScrollArea } from '@config-studio/ui';
 interface StructureOutlineProps {
   outline: OutlineNode[];
   error?: string;
+  errorLine?: number;
+  errorCol?: number;
   settings: Settings;
-  onSelectLine: (line: number, shouldFocus?: boolean) => void;
+  onSelectLine: (line: number, shouldFocus?: boolean, col?: number) => void;
   isMobileDrawerOpen?: boolean;
   onCloseMobileDrawer?: () => void;
 }
@@ -28,6 +30,8 @@ interface StructureOutlineProps {
 export const StructureOutline: React.FC<StructureOutlineProps> = ({
   outline,
   error,
+  errorLine,
+  errorCol,
   settings,
   onSelectLine,
   isMobileDrawerOpen = false,
@@ -262,7 +266,7 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
       </div>
 
       {/* Content */}
-      <ScrollArea orientation="vertical" className="flex-1 min-h-0 p-2">
+      <ScrollArea orientation="vertical" className="flex-1 min-h-0 p-2" contentClassName="min-w-0 w-full">
         {/* Match counter badge */}
         {searchQuery && (
           <div className="flex items-center justify-between text-[11px] px-2 py-1 mb-1.5 rounded-lg bg-black/5 dark:bg-white/5 border border-base-border/50">
@@ -276,13 +280,36 @@ export const StructureOutline: React.FC<StructureOutlineProps> = ({
           </div>
         )}
         {error ? (
-          <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-2xl text-xs text-red-600 dark:text-red-300 flex items-start space-x-2.5">
-            <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">{t.validationError}</p>
-              <p className="mt-1 text-[11px] leading-relaxed opacity-90">{error}</p>
-            </div>
-          </div>
+          (() => {
+            const match = error.match(/\bline\s+(\d+)/i);
+            const resolvedErrorLine = errorLine ?? (match ? Number(match[1]) : undefined);
+            const lineLabel = resolvedErrorLine
+              ? `${resolvedErrorLine}${errorCol ? `:${errorCol}` : ''}`
+              : '';
+            return (
+              <div className="w-full min-w-0 overflow-hidden p-3 bg-red-500/10 border border-red-500/20 rounded-2xl text-xs text-red-600 dark:text-red-300 flex items-start space-x-2.5">
+                <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{t.validationError}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed opacity-90 break-words [overflow-wrap:anywhere] whitespace-pre-wrap font-mono">
+                    {error}
+                  </p>
+                  {resolvedErrorLine && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectLine(resolvedErrorLine, true, errorCol);
+                        onCloseMobileDrawer?.();
+                      }}
+                      className="mt-2 inline-flex items-center px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-[11px] font-medium text-red-600 dark:text-red-200 transition cursor-pointer"
+                    >
+                      {(t.goToErrorLine || 'Перейти к строке {line}').replace('{line}', lineLabel)}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()
         ) : outline.length === 0 ? (
           <div className="text-center text-xs text-gray-400 dark:text-gray-500 py-12">
             <Code2 className="w-8 h-8 mx-auto mb-2 opacity-30 text-accent" />

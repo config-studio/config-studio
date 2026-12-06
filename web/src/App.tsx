@@ -19,6 +19,7 @@ import { translations, Language, DEFAULT_LANGUAGE } from './utils/i18n';
 import { adjustBrightness, getLuminance } from './utils/color';
 import { useTabsManager } from './hooks/useTabsManager';
 import { useWorkspaceTree } from './hooks/useWorkspaceTree';
+import { buildDefaultLogoSvg } from './components/AppLogo';
 
 export const App: React.FC = () => {
   const [settings, setSettings] = useState<Settings>({
@@ -345,10 +346,9 @@ export const App: React.FC = () => {
           favicon.type = settings.iconMime;
         }
       } else {
-        const initials = (settings.appTitle || 'CS').substring(0, 2).toUpperCase();
-        favicon.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='${encodeURIComponent(
-          settings.accentColor
-        )}'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='48' font-weight='bold' fill='%23121212'>${initials}</text></svg>`;
+        favicon.href = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+          buildDefaultLogoSvg(settings.accentColor)
+        )}`;
         favicon.type = 'image/svg+xml';
       }
     }
@@ -387,15 +387,22 @@ export const App: React.FC = () => {
   }, [settings.baseColor, settings.accentColor, settings.themeMode]);
 
   // Real-time AST parsing for Outline
-  const { outline, parseError } = useMemo(() => {
-    if (!currentFile) return { outline: [], parseError: undefined };
+  const { outline, parseError, parseErrorLine, parseErrorCol } = useMemo(() => {
+    if (!currentFile) {
+      return { outline: [], parseError: undefined, parseErrorLine: undefined, parseErrorCol: undefined };
+    }
     const targetPath = currentFile.fullRelPath || currentFile.path || currentFile.name;
-    const { outline, error } = parseContentToOutline(
+    const { outline, error, errorLine, errorCol } = parseContentToOutline(
       currentFile.content,
       currentFile.language,
       targetPath
     );
-    return { outline, parseError: error };
+    return {
+      outline,
+      parseError: error,
+      parseErrorLine: errorLine,
+      parseErrorCol: errorCol,
+    };
   }, [
     currentFile?.content,
     currentFile?.language,
@@ -568,6 +575,12 @@ export const App: React.FC = () => {
     setIconVersion((v) => v + 1);
   };
 
+  const handleResetIcon = async () => {
+    const updated = await api.resetIcon();
+    setSettings(updated);
+    setIconVersion((v) => v + 1);
+  };
+
   const handleToggleTheme = async () => {
     const nextMode = settings.themeMode === 'dark' ? 'light' : 'dark';
     const updated = await api.updateSettings({ themeMode: nextMode });
@@ -725,7 +738,7 @@ export const App: React.FC = () => {
               onCloseTab={handleCloseTab}
               onChangeContent={handleContentChange}
               onSave={() => handleSaveFile(false)}
-              onSelectLine={handleJumpToLine}
+              onSelectLine={(line, shouldFocus = true) => handleJumpToLine(line, 1, shouldFocus, true)}
               onCursorChange={(line, col) => setCursorPos({ line, col })}
               editorRef={editorRef}
               isTimeMachineOpen={isTimeMachineOpen}
@@ -784,8 +797,12 @@ export const App: React.FC = () => {
           <StructureOutline
             outline={outline}
             error={parseError}
+            errorLine={parseErrorLine}
+            errorCol={parseErrorCol}
             settings={settings}
-            onSelectLine={(line) => handleJumpToLine(line, 1, true, true)}
+            onSelectLine={(line, shouldFocus = true, col = 1) =>
+              handleJumpToLine(line, col, shouldFocus, true)
+            }
             isMobileDrawerOpen={isMobileOutlineDrawerOpen}
             onCloseMobileDrawer={() => setIsMobileOutlineDrawerOpen(false)}
           />
@@ -808,6 +825,7 @@ export const App: React.FC = () => {
           await pluginManager.loadPlugins();
         }}
         onUploadIcon={handleUploadIcon}
+        onResetIcon={handleResetIcon}
         iconVersion={iconVersion}
         onOpenTerminal={(host) => {
           setIsSettingsOpen(false);

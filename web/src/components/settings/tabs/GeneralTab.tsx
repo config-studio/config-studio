@@ -19,6 +19,7 @@ import { api } from '../../../services/api';
 import { LanguageMeta } from '../../../utils/i18n';
 import { PRESET_BASE_COLORS, PRESET_ACCENT_COLORS } from '../types';
 import { Input, Button, Card, Dropdown, DropdownOption, Badge, CodeBlock, ScrollArea, ColorPicker, Toggle } from '@config-studio/ui';
+import { AppLogo } from '../../AppLogo';
 
 interface GeneralTabProps {
   settings: Settings;
@@ -39,6 +40,7 @@ interface GeneralTabProps {
   loginParticlesEnabled: boolean;
   setLoginParticlesEnabled: (v: boolean) => void;
   onUploadIcon: (file: File) => Promise<void>;
+  onResetIcon?: () => Promise<void>;
   iconVersion?: number;
   availableLanguages: LanguageMeta[];
   coreVersion?: string;
@@ -64,6 +66,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   loginParticlesEnabled,
   setLoginParticlesEnabled,
   onUploadIcon,
+  onResetIcon,
   iconVersion = 0,
   availableLanguages,
   coreVersion,
@@ -217,12 +220,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             ) : settings.hasCustomIcon ? (
               <img src={`/api/branding/icon?v=${iconVersion}`} alt="Current Icon" className="w-full h-full object-contain" />
             ) : (
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm text-slate-900 shadow-sm"
-                style={{ backgroundColor: accentColor }}
-              >
-                {title.substring(0, 2).toUpperCase()}
-              </div>
+              <AppLogo accentColor={accentColor} className="w-12 h-12" />
             )}
           </div>
 
@@ -234,15 +232,31 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               accept=".png,.svg,.ico,.jpg,.webp"
               className="hidden"
             />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              icon={<Upload className="w-3.5 h-3.5 text-accent" />}
-            >
-              {t.chooseImage}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                icon={<Upload className="w-3.5 h-3.5 text-accent" />}
+              >
+                {t.chooseImage}
+              </Button>
+              {(settings.hasCustomIcon || iconPreview) && onResetIcon && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    setIconPreview(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                    await onResetIcon();
+                  }}
+                >
+                  {t.resetIcon || 'Сбросить на базовую'}
+                </Button>
+              )}
+            </div>
             <p className="text-[11px] text-gray-500 dark:text-gray-400">
               {t.appIconHelp}
             </p>

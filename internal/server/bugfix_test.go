@@ -172,3 +172,101 @@ func TestUIStateRoundTrip(t *testing.T) {
 		t.Fatalf("unexpected ui state: %+v", got)
 	}
 }
+
+func TestAuthEnableRequiresPasswordAndPartialUpdatePreservesFlags(t *testing.T) {
+	cfgMgr, err := config.NewManager(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+	if cfgMgr.Get().HasAuthPass {
+		t.Fatalf("expected clean install HasAuthPass=false")
+	}
+
+	srv := NewServer(Config{}, cfgMgr, nil, nil, nil, nil, nil)
+
+	// 1. Enabling auth without password on clean install -> 400
+	req := httptest.NewRequest(http.MethodPost, "/api/settings", bytes.NewReader([]byte(`{"authEnabled":true}`)))
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Set("X-ConfigStudio-Web", "1")
+	rec := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when enabling auth without password, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Enable with password -> OK, HasAuthPass=true
+	req2 := httptest.NewRequest(http.MethodPost, "/api/settings", bytes.NewReader([]byte(`{"authEnabled":true,"authPass":"s3cr3t!"}`)))
+	req2.RemoteAddr = "127.0.0.1:12345"
+	req2.Header.Set("X-ConfigStudio-Web", "1")
+	rec2 := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("expected 200 enabling auth with password, got %d: %s", rec2.Code, rec2.Body.String())
+	}
+
+	// 3. Partial update (themeMode only) must NOT reset AuthEnabled / HasAuthPass / StructureGuardEnabled / LoginParticlesEnabled
+	srv.sessionsMu.Lock()
+	srv.sessions["test-tok"] = time.Now().Add(time.Hour)
+	srv.sessionsMu.Unlock()
+
+	req3 := httptest.NewRequest(http.MethodPost, "/api/settings", bytes.NewReader([]byte(`{"themeMode":"light"}`)))
+	req3.RemoteAddr = "127.0.0.1:12345"
+	req3.Header.Set("X-ConfigStudio-Web", "1")
+	req3.AddCookie(&http.Cookie{Name: "cs_session", Value: "test-tok"})
+	rec3 := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec3, req3)
+	if rec3.Code != http.StatusOK {
+		t.Fatalf("expected 200 for partial update, got %d: %s", rec3.Code, rec3.Body.String())
+	}
+	afterPartial := cfgMgr.Get()
+	if !afterPartial.AuthEnabled || !afterPartial.HasAuthPass || !afterPartial.StructureGuardEnabled || !afterPartial.LoginParticlesEnabled || afterPartial.ThemeMode != "light" {
+		t.Fatalf("partial update corrupted flags: %+v", afterPartial)
+	}
+
+	// 4. Disable auth -> clears password; re-enabling without password -> 400
+	req4 := httptest.NewRequest(http.MethodPost, "/api/settings", bytes.NewReader([]byte(`{"authEnabled":false}`)))
+	req4.RemoteAddr = "127.0.0.1:12345"
+	req4.Header.Set("X-ConfigStudio-Web", "1")
+	req4.AddCookie(&http.Cookie{Name: "cs_session", Value: "test-tok"})
+	rec4 := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec4, req4)
+	if rec4.Code != http.StatusOK || cfgMgr.Get().HasAuthPass {
+		t.Fatalf("expected disabling auth to clear password, code=%d hasAuthPass=%v", rec4.Code, cfgMgr.Get().HasAuthPass)
+	}
+
+	req5 := httptest.NewRequest(http.MethodPost, "/api/settings", bytes.NewReader([]byte(`{"authEnabled":true}`)))
+	req5.RemoteAddr = "127.0.0.1:12345"
+	req5.Header.Set("X-ConfigStudio-Web", "1")
+	req5.AddCookie(&http.Cookie{Name: "cs_session", Value: "test-tok"})
+	rec5 := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec5, req5)
+	if rec5.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 re-enabling auth without password, got %d", rec5.Code)
+	}
+}
+
+func TestResetBrandingIcon(t *testing.T) {
+	cfgMgr, err := config.NewManager(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+	if err := cfgMgr.SaveIcon(bytes.NewReader([]byte("<svg/>")), "logo.svg"); err != nil {
+		t.Fatalf("SaveIcon failed: %v", err)
+	}
+	if !cfgMgr.Get().HasCustomIcon {
+		t.Fatal("expected HasCustomIcon=true after SaveIcon")
+	}
+
+	srv := NewServer(Config{}, cfgMgr, nil, nil, nil, nil, nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/branding/icon", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Set("X-ConfigStudio-Web", "1")
+	rec := httptest.NewRecorder()
+	srv.handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("DELETE /api/branding/icon expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if cfgMgr.Get().HasCustomIcon {
+		t.Fatal("expected HasCustomIcon=false after DELETE /api/branding/icon")
+	}
+}

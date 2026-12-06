@@ -32,6 +32,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onReloadSettings,
   onReloadPlugins,
   onUploadIcon,
+  onResetIcon,
   iconVersion = 0,
   initialTab = 'general',
   onOpenTerminal,
@@ -60,6 +61,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [authUser, setAuthUser] = useState(settings.authUser || '');
   const [authPass, setAuthPass] = useState('');
   const [authPassConfirm, setAuthPassConfirm] = useState('');
+  const [authPassError, setAuthPassError] = useState<string | null>(null);
   const [apiEnabled, setApiEnabled] = useState(settings.apiEnabled !== false);
   const [apiKey, setApiKey] = useState(settings.apiKey || '');
   const [structureGuardEnabled, setStructureGuardEnabled] = useState(
@@ -120,6 +122,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setAuthUser(settings.authUser || '');
       setAuthPass('');
       setAuthPassConfirm('');
+      setAuthPassError(null);
       setApiEnabled(settings.apiEnabled !== false);
       setApiKey(settings.apiKey || '');
       setStructureGuardEnabled(settings.structureGuardEnabled !== false);
@@ -151,14 +154,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const t = translations[language] || translations.ru;
 
   const handleSave = async () => {
-    if (authEnabled && !settings.hasAuthPass && !authPass) {
-      showGlobalToast('Задайте пароль перед включением авторизации', 'error');
+    const trimmedPass = authPass.trim();
+    const tDict = translations[language] || translations.ru;
+    if (authEnabled && !settings.hasAuthPass && trimmedPass.length === 0) {
+      const msg = tDict.authPasswordRequired || 'Задайте пароль перед включением авторизации';
+      setAuthPassError(msg);
+      setActiveTab('security');
+      showGlobalToast(msg, 'error');
       return;
     }
-    if (authPass && authPass !== authPassConfirm) {
+    if (trimmedPass.length > 0 && authPass !== authPassConfirm) {
       showGlobalToast('Введённые пароли не совпадают', 'error');
       return;
     }
+    setAuthPassError(null);
 
     setIsSubmitting(true);
     try {
@@ -194,6 +203,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       });
       setAuthPass('');
       setAuthPassConfirm('');
+      setAuthPassError(null);
     } catch (err: any) {
       showGlobalToast(`Ошибка сохранения настроек: ${err.message}`, 'error');
     } finally {
@@ -290,6 +300,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               loginParticlesEnabled={loginParticlesEnabled}
               setLoginParticlesEnabled={setLoginParticlesEnabled}
               onUploadIcon={onUploadIcon}
+              onResetIcon={onResetIcon}
               iconVersion={iconVersion}
               availableLanguages={availableLanguages}
               coreVersion={coreVersion}
@@ -308,6 +319,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               authPassConfirm={authPassConfirm}
               setAuthPassConfirm={setAuthPassConfirm}
               hasAuthPass={settings.hasAuthPass}
+              initialAuthEnabled={settings.authEnabled}
+              authPassError={authPassError}
+              onClearAuthPassError={() => setAuthPassError(null)}
               apiEnabled={apiEnabled}
               setApiEnabled={setApiEnabled}
               apiKey={apiKey}

@@ -73,6 +73,17 @@ export const systemApi = {
     return res.json();
   },
 
+  async resetIcon(): Promise<Settings> {
+    const res = await webFetch('/api/branding/icon', {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to reset icon');
+    }
+    return res.json();
+  },
+
   async checkSystemUpdate(): Promise<SystemUpdateInfo> {
     const res = await webFetch('/api/system/check-update');
     if (!res.ok) {

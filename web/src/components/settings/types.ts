@@ -18,6 +18,7 @@ export interface SettingsModalProps {
   onReloadSettings?: () => Promise<void>;
   onReloadPlugins?: () => Promise<void>;
   onUploadIcon: (file: File) => Promise<void>;
+  onResetIcon?: () => Promise<void>;
   iconVersion?: number;
   initialTab?: SettingsTab;
   onOpenTerminal?: (host: SSHHost) => void;

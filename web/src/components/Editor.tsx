@@ -248,9 +248,10 @@ export const Editor: React.FC<EditorProps> = ({
     return `${labelPrefix}${relTime} (${timeStr}) • ${deltaStr} стр.`;
   };
 
-  // Extract all root sections for the full-width Quick Jump tag bar
-  const rootTags = useMemo(() => {
-    if (!outline || outline.length === 0) return [];
+  // Extract root sections for the full-width Quick Jump tag bar
+  // Keep index 0 always, and keep only structural nodes (section/object/list or with children) for idx > 0
+  const { rootTags, overflowCount } = useMemo(() => {
+    if (!outline || outline.length === 0) return { rootTags: [], overflowCount: 0 };
 
     let candidates = outline;
     if (
@@ -273,12 +274,24 @@ export const Editor: React.FC<EditorProps> = ({
       }
     }
 
-    return candidates.slice(0, 35).map((node) => ({
+    const SCALAR_TYPES = new Set(['string', 'boolean', 'number']);
+    const isStructural = (node: OutlineNode) => {
+      const nodeType = (node.type || (node as any).kind || 'section') as string;
+      return !SCALAR_TYPES.has(nodeType) || Boolean(node.children && node.children.length > 0);
+    };
+
+    const filtered = candidates.filter((node, idx) => idx === 0 || isStructural(node));
+    const maxTags = 35;
+    const mapped = filtered.slice(0, maxTags).map((node) => ({
       id: node.id,
       label: node.label || (node as any).name || '',
       line: node.line,
       type: node.type || (node as any).kind || 'section',
     }));
+    return {
+      rootTags: mapped,
+      overflowCount: Math.max(0, filtered.length - maxTags),
+    };
   }, [outline]);
 
   const getLanguage = (filename: string): string => {
@@ -643,6 +656,11 @@ export const Editor: React.FC<EditorProps> = ({
                     <span className="text-[10px] text-gray-400 font-sans">:{tag.line}</span>
                   </button>
                 ))}
+                {overflowCount > 0 && (
+                  <span className="px-2 py-1 rounded-lg text-[11px] font-mono text-gray-400 bg-black/5 dark:bg-white/5 border border-base-border/50 shrink-0">
+                    +{overflowCount}
+                  </span>
+                )}
               </ScrollArea>
               {/* Mobile close button for tags panel */}
               <button

@@ -20,6 +20,9 @@ interface SecurityTabProps {
   authPassConfirm: string;
   setAuthPassConfirm: (v: string) => void;
   hasAuthPass?: boolean;
+  initialAuthEnabled?: boolean;
+  authPassError?: string | null;
+  onClearAuthPassError?: () => void;
   apiEnabled: boolean;
   setApiEnabled: (v: boolean) => void;
   apiKey: string;
@@ -45,6 +48,9 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
   authPassConfirm,
   setAuthPassConfirm,
   hasAuthPass,
+  initialAuthEnabled,
+  authPassError,
+  onClearAuthPassError,
   apiEnabled,
   setApiEnabled,
   apiKey,
@@ -74,11 +80,21 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
       <Card className="p-4 space-y-3">
         <SectionHeader
           icon={<Shield className="w-4 h-4" />}
-          title={t.authSettings}
+          title={
+            <span className="flex items-center space-x-2">
+              <span>{t.authSettings}</span>
+              <Badge variant={hasAuthPass ? 'success' : 'warning'} size="sm">
+                {hasAuthPass ? t.passwordSet : t.passwordNotSet}
+              </Badge>
+            </span>
+          }
           rightElement={
             <Toggle
               checked={authEnabled}
-              onChange={setAuthEnabled}
+              onChange={(v) => {
+                setAuthEnabled(v);
+                onClearAuthPassError?.();
+              }}
               size="md"
             />
           }
@@ -87,6 +103,12 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
         <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
           {t.authHelp}
         </p>
+
+        {!authEnabled && initialAuthEnabled && hasAuthPass && (
+          <p className="text-[11px] text-amber-500 dark:text-amber-400 leading-relaxed">
+            {t.authDisableResetHint}
+          </p>
+        )}
 
         {authEnabled && (
           <div className="space-y-3 pt-2 border-t border-base-border/60">
@@ -104,6 +126,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
               type="password"
               name="cs-new-auth-password"
               autoComplete="new-password"
+              required={authEnabled && !hasAuthPass}
               peekable
               placeholder={
                 hasAuthPass
@@ -111,7 +134,11 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                   : 'Задайте пароль (обязательно)...'
               }
               value={authPass}
-              onChange={(e) => setAuthPass(e.target.value)}
+              onChange={(e) => {
+                setAuthPass(e.target.value);
+                onClearAuthPassError?.();
+              }}
+              error={authPassError || undefined}
             />
             {authPass.length > 0 && (
               <Input

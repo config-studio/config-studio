@@ -372,5 +372,11 @@
   "newFilePrompt": "Enter new file name:",
   "newFolderPrompt": "Enter new folder name:",
   "loginParticlesEnabled": "Animated Login Background",
-  "loginParticlesEnabledDesc": "Interactive particle mesh styled with the active theme colors. Automatically respects reduced-motion preferences."
+  "loginParticlesEnabledDesc": "Interactive particle mesh styled with the active theme colors on the login screen.",
+  "passwordSet": "Password set",
+  "passwordNotSet": "Password not set",
+  "authPasswordRequired": "Set a password before enabling authentication",
+  "authDisableResetHint": "Saving with authentication disabled will clear the current password.",
+  "resetIcon": "Reset to default",
+  "goToErrorLine": "Go to line {line}"
 }
