@@ -260,3 +260,46 @@ export function resolveAndActivateSftpHost(detail: any): SSHHost | null {
   }
   return null;
 }
+
+let pendingTerminalHost: any | null = null;
+
+/**
+ * Stores a host payload to be consumed when the terminal dock mounts or handles cs:open-ssh-terminal.
+ */
+export function setPendingTerminalHost(detail: any): void {
+  pendingTerminalHost = detail ?? null;
+}
+
+/**
+ * Consumes and clears the pending terminal host payload (one-shot).
+ */
+export function consumePendingTerminalHost(): any | null {
+  const val = pendingTerminalHost;
+  pendingTerminalHost = null;
+  return val;
+}
+
+/**
+ * Resolves a terminal host payload against registered SSH hosts by id, (host, user, port), or host.
+ */
+export function resolveTerminalHost(detail: any, hosts: SSHHost[] = sshHostService.list()): SSHHost | undefined {
+  if (!detail) return undefined;
+  if (detail.id) {
+    const byId = hosts.find((h) => h.id === detail.id);
+    if (byId) return byId;
+  }
+  if (detail.host) {
+    const targetHost = String(detail.host).trim().toLowerCase();
+    const targetUser = String(detail.user || 'root').trim().toLowerCase();
+    const targetPort = Number(detail.port) || 22;
+    const exact = hosts.find(
+      (h) =>
+        (h.host || '').trim().toLowerCase() === targetHost &&
+        (h.user || 'root').trim().toLowerCase() === targetUser &&
+        (Number(h.port) || 22) === targetPort
+    );
+    if (exact) return exact;
+    return hosts.find((h) => (h.host || '').trim().toLowerCase() === targetHost);
+  }
+  return undefined;
+}

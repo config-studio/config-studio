@@ -13,6 +13,7 @@ import { pluginManager, PluginSystemState } from './services/pluginLoader';
 import { showGlobalToast } from '@config-studio/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { revisionHistoryService } from './services/revisionHistory';
+import { setPendingTerminalHost } from './services/sshHosts';
 import { Settings, OpenFileOptions, FileRevision, GuardIssue, GuardValidationResult, WorkspaceRoot, SSHHost } from './types';
 import { parseContentToOutline } from './utils/astParser';
 import { translations, Language, DEFAULT_LANGUAGE } from './utils/i18n';
@@ -309,7 +310,10 @@ export const App: React.FC = () => {
 
   // Listen for terminal and SFTP requests from plugins
   useEffect(() => {
-    const handleOpenSSHTerminal = () => {
+    const handleOpenSSHTerminal = (e: any) => {
+      if (e?.detail) {
+        setPendingTerminalHost(e.detail);
+      }
       setIsBottomDockOpen(true);
       setActiveBottomDockId('terminal');
     };
@@ -603,11 +607,10 @@ export const App: React.FC = () => {
   };
 
   const openTerminalWithHost = (host: any) => {
+    setPendingTerminalHost(host);
     setIsBottomDockOpen(true);
     setActiveBottomDockId('terminal');
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('cs:open-ssh-terminal', { detail: host }));
-    }, 60);
+    window.dispatchEvent(new CustomEvent('cs:open-ssh-terminal', { detail: host }));
   };
 
   // If request came through an untrusted reverse proxy, block workspace UI cleanly

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -47,6 +49,7 @@ type SSHConnectionConfig struct {
 // AgentConnectionConfig defines Remote Agent daemon parameters.
 type AgentConnectionConfig struct {
 	Enabled     bool     `json:"enabled" yaml:"enabled"`
+	Host        string   `json:"host,omitempty" yaml:"host,omitempty"`
 	Port        int      `json:"port,omitempty" yaml:"port,omitempty"`
 	URL         string   `json:"url,omitempty" yaml:"url,omitempty"`
 	Roots       []string `json:"roots,omitempty" yaml:"roots,omitempty"`
@@ -90,6 +93,15 @@ func (s *ServerNode) Normalize() {
 	if s.Connection.Agent != nil {
 		if s.Connection.Agent.Port <= 0 {
 			s.Connection.Agent.Port = 8085
+		}
+		s.Connection.Agent.Host = strings.TrimSpace(s.Connection.Agent.Host)
+		s.Connection.Agent.URL = strings.TrimSpace(s.Connection.Agent.URL)
+		if s.Connection.Agent.URL == "" && s.Connection.Agent.Host != "" {
+			s.Connection.Agent.URL = fmt.Sprintf("http://%s:%d", s.Connection.Agent.Host, s.Connection.Agent.Port)
+		} else if s.Connection.Agent.Host == "" && s.Connection.Agent.URL != "" {
+			if u, err := url.Parse(s.Connection.Agent.URL); err == nil && u.Hostname() != "" {
+				s.Connection.Agent.Host = u.Hostname()
+			}
 		}
 		if s.Connection.Agent.VaultSecret == "" && s.Connection.Agent.SecretRef != "" {
 			s.Connection.Agent.VaultSecret = s.Connection.Agent.SecretRef
@@ -286,8 +298,11 @@ func (m *Manager) resolveNodeLocked(s *ServerNode) {
 			port = 8085
 			agentCopy.Port = port
 		}
-		if agentCopy.URL == "" {
-			agentCopy.URL = fmt.Sprintf("http://%s:%d", hi.Host, port)
+		if agentCopy.Host == "" {
+			agentCopy.Host = hi.Host
+		}
+		if agentCopy.URL == "" && agentCopy.Host != "" {
+			agentCopy.URL = fmt.Sprintf("http://%s:%d", agentCopy.Host, port)
 		}
 		if agentCopy.VaultSecret == "" && agentCopy.SecretRef != "" {
 			agentCopy.VaultSecret = agentCopy.SecretRef
@@ -378,9 +393,30 @@ func (m *Manager) saveLocked() error {
 			if agentCopy.Port <= 0 {
 				agentCopy.Port = 8085
 			}
-			if node.SSHHostRef != "" && sshHost != "" &&
-				strings.EqualFold(strings.TrimRight(agentCopy.URL, "/"), fmt.Sprintf("http://%s:%d", sshHost, agentCopy.Port)) {
-				agentCopy.URL = ""
+			agentCopy.Host = strings.TrimSpace(agentCopy.Host)
+			agentCopy.URL = strings.TrimSpace(agentCopy.URL)
+
+			if node.SSHHostRef != "" && sshHost != "" {
+				defaultURL := fmt.Sprintf("http://%s:%d", sshHost, agentCopy.Port)
+				isDefaultURL := agentCopy.URL == "" || strings.EqualFold(strings.TrimRight(agentCopy.URL, "/"), defaultURL)
+				isDefaultHost := agentCopy.Host == "" || strings.EqualFold(agentCopy.Host, sshHost)
+				if isDefaultURL && isDefaultHost {
+					agentCopy.Host = ""
+					agentCopy.URL = ""
+				}
+			}
+
+			if agentCopy.URL != "" {
+				if u, err := url.Parse(agentCopy.URL); err == nil && u.Hostname() != "" {
+					isStandardHTTP := u.Scheme == "http" &&
+						(u.Path == "" || u.Path == "/") &&
+						u.RawQuery == "" &&
+						(u.Port() == strconv.Itoa(agentCopy.Port) || (u.Port() == "" && agentCopy.Port == 80))
+					if isStandardHTTP {
+						agentCopy.Host = u.Hostname()
+						agentCopy.URL = ""
+					}
+				}
 			}
 			// Canonical field in YAML is vault_secret; omit duplicate secret_ref
 			if agentCopy.VaultSecret == "" && agentCopy.SecretRef != "" {

@@ -1,7 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Terminal, Server } from 'lucide-react';
 import { SSHHost } from '../../types';
-import { sshHostService } from '../../services/sshHosts';
+import {
+  consumePendingTerminalHost,
+  resolveTerminalHost,
+  sshHostService,
+} from '../../services/sshHosts';
 import { PillTabItem } from '@config-studio/ui';
 import type { XTerminalHandle } from '../terminal/XTerminal';
 
@@ -106,18 +110,24 @@ export function useTerminalSessions(setSshHosts: (hosts: SSHHost[]) => void) {
     }
   }, [hostToDelete, activeSessionId]);
 
+  // Consume any pending terminal host set before dock mounted
+  useEffect(() => {
+    const pending = consumePendingTerminalHost();
+    if (!pending) return;
+    const hosts = sshHostService.list();
+    setSshHosts(hosts);
+    const match = resolveTerminalHost(pending, hosts);
+    if (match) handleSelectHost(match);
+  }, [handleSelectHost, setSshHosts]);
+
   useEffect(() => {
     const handleOpenSSH = (e: any) => {
-      const detail = e.detail;
+      const pending = consumePendingTerminalHost();
+      const detail = pending || e.detail;
       const hosts = sshHostService.list();
       setSshHosts(hosts);
-      if (detail && detail.id) {
-        const match = hosts.find((h) => h.id === detail.id);
-        if (match) handleSelectHost(match);
-      } else if (detail && detail.host) {
-        const match = hosts.find((h) => h.host === detail.host);
-        if (match) handleSelectHost(match);
-      }
+      const match = resolveTerminalHost(detail, hosts);
+      if (match) handleSelectHost(match);
     };
     window.addEventListener('cs:open-ssh-terminal', handleOpenSSH);
     return () => window.removeEventListener('cs:open-ssh-terminal', handleOpenSSH);

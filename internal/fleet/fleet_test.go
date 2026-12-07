@@ -138,14 +138,34 @@ func TestSaveLockedPreservesAgentURL(t *testing.T) {
 		t.Fatalf("ReadFile servers.yaml failed: %v", err)
 	}
 	yamlStr := string(rawYAML)
-	if !strings.Contains(yamlStr, "http://192.168.0.234:8085") {
-		t.Fatalf("expected agent-only URL to be persisted in servers.yaml, got:\n%s", yamlStr)
+	if !strings.Contains(yamlStr, "host: 192.168.0.234") || strings.Contains(yamlStr, "http://192.168.0.234:8085") {
+		t.Fatalf("expected agent-only HTTP node to persist clean host without redundant url, got:\n%s", yamlStr)
 	}
-	if !strings.Contains(yamlStr, "http://10.20.30.40:8085") {
-		t.Fatalf("expected hybrid custom URL to be persisted in servers.yaml, got:\n%s", yamlStr)
+	if !strings.Contains(yamlStr, "host: 10.20.30.40") || strings.Contains(yamlStr, "http://10.20.30.40:8085") {
+		t.Fatalf("expected hybrid custom HTTP node to persist clean host without redundant url, got:\n%s", yamlStr)
 	}
 	if strings.Contains(yamlStr, "http://192.168.0.10:8085") {
 		t.Fatalf("expected hybrid default URL to be omitted in servers.yaml, got:\n%s", yamlStr)
+	}
+
+	// 4. Agent-only HTTPS node must preserve explicit url in YAML
+	httpsNode := ServerNode{
+		ID:   "https-agent",
+		Name: "HTTPS Agent",
+		Connection: ConnectionConfig{
+			Agent: &AgentConnectionConfig{
+				Enabled: true,
+				URL:     "https://agent.example.com:8443",
+				Port:    8443,
+			},
+		},
+	}
+	if err := mgr.AddOrUpdateServer(httpsNode); err != nil {
+		t.Fatalf("AddOrUpdateServer httpsNode failed: %v", err)
+	}
+	rawYAML2, _ := os.ReadFile(filepath.Join(tmp, "servers.yaml"))
+	if !strings.Contains(string(rawYAML2), "https://agent.example.com:8443") {
+		t.Fatalf("expected HTTPS agent URL to be preserved in servers.yaml, got:\n%s", string(rawYAML2))
 	}
 
 	// Reload from disk with a fresh manager
@@ -161,15 +181,24 @@ func TestSaveLockedPreservesAgentURL(t *testing.T) {
 	})
 
 	s1, err := mgr2.GetServer("ubuntu-agent")
-	if err != nil || s1 == nil || s1.Connection.Agent == nil || s1.Connection.Agent.URL != "http://192.168.0.234:8085" {
-		t.Fatalf("reloaded agent-only URL mismatch: err=%v node=%+v", err, s1)
+	if err != nil || s1 == nil || s1.Connection.Agent == nil ||
+		s1.Connection.Agent.Host != "192.168.0.234" ||
+		s1.Connection.Agent.URL != "http://192.168.0.234:8085" ||
+		s1.Connection.SSH != nil || s1.Host != "" {
+		t.Fatalf("reloaded agent-only mismatch: err=%v node=%+v", err, s1)
 	}
 	s2, err := mgr2.GetServer("hybrid-default")
 	if err != nil || s2 == nil || s2.Connection.Agent == nil || s2.Connection.Agent.URL != "http://192.168.0.10:8085" {
 		t.Fatalf("reloaded hybrid-default URL mismatch: err=%v node=%+v", err, s2)
 	}
 	s3, err := mgr2.GetServer("hybrid-custom")
-	if err != nil || s3 == nil || s3.Connection.Agent == nil || s3.Connection.Agent.URL != "http://10.20.30.40:8085" {
+	if err != nil || s3 == nil || s3.Connection.Agent == nil ||
+		s3.Connection.Agent.Host != "10.20.30.40" ||
+		s3.Connection.Agent.URL != "http://10.20.30.40:8085" {
 		t.Fatalf("reloaded hybrid-custom URL mismatch: err=%v node=%+v", err, s3)
+	}
+	s4, err := mgr2.GetServer("https-agent")
+	if err != nil || s4 == nil || s4.Connection.Agent == nil || s4.Connection.Agent.URL != "https://agent.example.com:8443" {
+		t.Fatalf("reloaded https-agent URL mismatch: err=%v node=%+v", err, s4)
 	}
 }

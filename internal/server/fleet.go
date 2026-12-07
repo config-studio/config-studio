@@ -159,6 +159,8 @@ func (s *Server) handleAddOrUpdateServer(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	srv.Normalize()
+
 	if err := s.fleet.AddOrUpdateServer(srv); err != nil {
 		jsonError(w, http.StatusBadRequest, "failed to save server: "+err.Error())
 		return
