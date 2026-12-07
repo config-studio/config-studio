@@ -195,7 +195,7 @@ func NewManagerWithClient(dataDir string, client HTTPDoer) (*Manager, error) {
 			Name:        "Localhost (Этот ПК)",
 			Description: "Локальный хост Config Studio",
 			Group:       "Local",
-			Tags:        []string{"local", "host"},
+			Tags:        []string{"local"},
 			Icon:        "host",
 			Color:       "#10b981",
 		}

@@ -1,10 +1,16 @@
 package server
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
 	"config-studio/internal/audit"
 	"config-studio/internal/fleet"
@@ -157,6 +163,8 @@ func (s *Server) handleAddOrUpdateServer(w http.ResponseWriter, r *http.Request)
 		jsonError(w, http.StatusBadRequest, "failed to save server: "+err.Error())
 		return
 	}
+
+	s.syncAgentRootsToWorkspaces(srv)
 
 	if s.audit != nil {
 		_ = s.audit.Log(audit.Event{
@@ -314,6 +322,8 @@ func (s *Server) handlePingServer(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, http.StatusOK, res)
 }
 
+
+
 // handleInstallAgent installs config-studio-agent daemon to a remote SSH server.
 func (s *Server) handleInstallAgent(w http.ResponseWriter, r *http.Request) {
 	if s.fleet == nil {
@@ -375,6 +385,7 @@ func (s *Server) handleInstallAgent(w http.ResponseWriter, r *http.Request) {
 
 	jsonResponse(w, http.StatusOK, res)
 }
+
 
 // handleBatchInstallAgents provisions agents on multiple servers concurrently with optional SSE streaming.
 func (s *Server) handleBatchInstallAgents(w http.ResponseWriter, r *http.Request) {
@@ -489,5 +500,121 @@ func (s *Server) handleBatchInstallAgents(w http.ResponseWriter, r *http.Request
 
 	jsonResponse(w, http.StatusOK, res)
 }
+
+type probeAgentRequest struct {
+	URL           string `json:"url"`
+	Authorization string `json:"authorization"`
+	TimeoutMs     int    `json:"timeoutMs"`
+}
+
+func isBlockedProbeIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil && ip4[0] == 0 {
+		return true
+	}
+	// AWS/cloud IPv6 metadata address
+	if meta := net.ParseIP("fd00:ec2::254"); meta != nil && ip.Equal(meta) {
+		return true
+	}
+	return false
+}
+
+// handleProbeAgent safely probes a candidate remote agent's /api/status endpoint from the backend
+// to bypass browser Mixed Content / CORS / PNA restrictions while blocking cloud-metadata SSRF targets.
+func (s *Server) handleProbeAgent(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeJSON[probeAgentRequest](w, r, maxJSONBodyBytes)
+	if !ok {
+		return
+	}
+
+	rawURL := strings.TrimSpace(req.URL)
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil {
+		jsonError(w, http.StatusBadRequest, "invalid agent URL: http(s) URL with host and no credentials is required")
+		return
+	}
+
+	host := parsed.Hostname()
+	if ip := net.ParseIP(host); ip != nil {
+		if isBlockedProbeIP(ip) {
+			jsonError(w, http.StatusForbidden, "probe target IP is blocked by security policy")
+			return
+		}
+	} else if ips, err := net.LookupIP(host); err == nil {
+		for _, ip := range ips {
+			if isBlockedProbeIP(ip) {
+				jsonError(w, http.StatusForbidden, "probe target resolves to a blocked IP address")
+				return
+			}
+		}
+	}
+
+	targetURL := (&url.URL{
+		Scheme: parsed.Scheme,
+		Host:   parsed.Host,
+		Path:   "/api/status",
+	}).String()
+
+	timeout := 3500 * time.Millisecond
+	if req.TimeoutMs > 0 {
+		if req.TimeoutMs > 10000 {
+			req.TimeoutMs = 10000
+		}
+		timeout = time.Duration(req.TimeoutMs) * time.Millisecond
+	}
+
+	baseClient := s.getProxyClient()
+	probeClient := &http.Client{
+		Transport: baseClient.Transport,
+		Timeout:   timeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+
+	probeReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, targetURL, nil)
+	if err != nil {
+		jsonError(w, http.StatusBadRequest, "failed to create probe request: "+err.Error())
+		return
+	}
+
+	nonceBytes := make([]byte, 8)
+	_, _ = rand.Read(nonceBytes)
+	probeReq.Header.Set("X-Nonce", fmt.Sprintf("%d-%s", time.Now().UnixNano(), hex.EncodeToString(nonceBytes)))
+	if auth := strings.TrimSpace(req.Authorization); auth != "" {
+		probeReq.Header.Set("Authorization", auth)
+	}
+
+	resp, err := probeClient.Do(probeReq)
+	if err != nil {
+		jsonResponse(w, http.StatusOK, map[string]any{
+			"ok":     false,
+			"status": 0,
+			"error":  err.Error(),
+		})
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	var parsedData any
+	if len(bodyBytes) > 0 {
+		if err := json.Unmarshal(bodyBytes, &parsedData); err != nil {
+			parsedData = string(bodyBytes)
+		}
+	}
+
+	jsonResponse(w, http.StatusOK, map[string]any{
+		"ok":     resp.StatusCode >= 200 && resp.StatusCode < 300,
+		"status": resp.StatusCode,
+		"data":   parsedData,
+	})
+}
+
 
 

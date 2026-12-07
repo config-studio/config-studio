@@ -286,10 +286,14 @@ export class PluginLoader {
           const code = await res.text();
           const scopedBridge = this.createScopedPluginAPI(p.id);
           const scopedWindow = new Proxy(window, {
-            get(target, prop, receiver) {
+            get(target, prop) {
               if (prop === 'ConfigStudio') return scopedBridge;
-              const val = Reflect.get(target, prop, receiver);
-              return typeof val === 'function' ? val.bind(target) : val;
+              const val = Reflect.get(target, prop, target);
+              if (typeof val === 'function') {
+                // Keep constructors (CustomEvent, URL, etc.) intact; bind native window methods to real window
+                return val.prototype ? val : val.bind(target);
+              }
+              return val;
             },
           });
           // Execute script with scoped ConfigStudio in scope

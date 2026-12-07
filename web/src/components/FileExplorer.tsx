@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { FileFormatIcon } from './icons/FileFormatIcon';
+import { resolveAndActivateSftpHost } from '../services/sshHosts';
 import {
   FileItem,
   Settings,
@@ -190,7 +191,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
         setSidebarTab(e.detail);
       }
     };
-    const handleOpenSftpHost = () => {
+    const handleOpenSftpHost = (e: any) => {
+      resolveAndActivateSftpHost(e?.detail);
       setSidebarTab('sftp');
     };
     const handleRemoteChanged = () => {

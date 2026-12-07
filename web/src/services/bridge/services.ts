@@ -53,8 +53,8 @@ export function createServicesBridge(mgr: PluginLoader) {
 
     const target = reg.implementation;
     return new Proxy(target, {
-      get(obj, prop, receiver) {
-        const orig = Reflect.get(obj, prop, receiver);
+      get(obj, prop) {
+        const orig = Reflect.get(obj, prop, obj);
         if (typeof orig === 'function') {
           return async (...args: any[]) => {
             try {

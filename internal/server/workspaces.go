@@ -1,9 +1,14 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
+	"path"
+	"path/filepath"
+	"regexp"
 	"strings"
 
+	"config-studio/internal/fleet"
 	appfs "config-studio/internal/fs"
 )
 
@@ -34,6 +39,28 @@ func (s *Server) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 			"defaultRoot": "default",
 		})
 		return
+	}
+
+	// Lazy backfill: if a remote server has no explicit entries in workspaces.yaml yet,
+	// materialize workspaces from its configured connection.agent.roots.
+	if serverTarget != "" && serverTarget != "local" && s.fleet != nil {
+		normalizedTarget := strings.TrimRight(strings.TrimSpace(serverTarget), "/")
+		hasStoredRoots := false
+		for _, w := range s.fs.Workspaces.List() {
+			if strings.EqualFold(strings.TrimRight(strings.TrimSpace(w.Server), "/"), normalizedTarget) {
+				hasStoredRoots = true
+				break
+			}
+		}
+		if !hasStoredRoots {
+			for _, srv := range s.fleet.ListServers() {
+				if srv.Connection.Agent != nil && srv.Connection.Agent.Enabled &&
+					strings.EqualFold(strings.TrimRight(strings.TrimSpace(srv.Connection.Agent.URL), "/"), normalizedTarget) {
+					s.syncAgentRootsToWorkspaces(srv)
+					break
+				}
+			}
+		}
 	}
 
 	roots := s.fs.Workspaces.ListForServer(serverTarget)
@@ -153,4 +180,94 @@ func (s *Server) handleReloadWorkspaces(w http.ResponseWriter, r *http.Request) 
 		"workspaces":  s.fs.Workspaces.List(),
 		"defaultRoot": s.fs.Workspaces.DefaultRoot(),
 	})
+}
+
+var workspaceIDCleanupRe = regexp.MustCompile(`[^a-zA-Z0-9_-]+`)
+
+func sanitizeWorkspaceSlug(raw string) string {
+	s := workspaceIDCleanupRe.ReplaceAllString(strings.ToLower(strings.TrimSpace(raw)), "-")
+	return strings.Trim(s, "-_")
+}
+
+// syncAgentRootsToWorkspaces materializes entries in workspaces.yaml for each path in srv.Connection.Agent.Roots.
+func (s *Server) syncAgentRootsToWorkspaces(srv fleet.ServerNode) {
+	if s.fs == nil || s.fs.Workspaces == nil || srv.Connection.Agent == nil || !srv.Connection.Agent.Enabled {
+		return
+	}
+	agentURL := strings.TrimRight(strings.TrimSpace(srv.Connection.Agent.URL), "/")
+	if agentURL == "" || len(srv.Connection.Agent.Roots) == 0 {
+		return
+	}
+
+	existingPaths := make(map[string]bool)
+	for _, w := range s.fs.Workspaces.List() {
+		if strings.EqualFold(strings.TrimRight(strings.TrimSpace(w.Server), "/"), agentURL) {
+			p := filepath.ToSlash(strings.TrimSpace(w.Path))
+			if p != "/" {
+				p = strings.TrimRight(p, "/")
+			}
+			if p != "" {
+				existingPaths[p] = true
+			}
+		}
+	}
+
+	srvSlug := sanitizeWorkspaceSlug(srv.ID)
+	if srvSlug == "" {
+		srvSlug = "remote"
+	}
+
+	for idx, rawRoot := range srv.Connection.Agent.Roots {
+		cleanPath := filepath.ToSlash(strings.TrimSpace(rawRoot))
+		if cleanPath == "" {
+			continue
+		}
+		if cleanPath != "/" {
+			cleanPath = strings.TrimRight(cleanPath, "/")
+			if cleanPath == "" {
+				cleanPath = "/"
+			}
+		}
+		if existingPaths[cleanPath] {
+			continue
+		}
+
+		name := "Root (/)"
+		pathSlug := "root"
+		if cleanPath != "/" {
+			name = path.Base(cleanPath)
+			if s := sanitizeWorkspaceSlug(cleanPath); s != "" {
+				pathSlug = s
+			}
+		}
+
+		baseID := srvSlug + "-" + pathSlug
+		if len(baseID) > 56 {
+			baseID = strings.TrimRight(baseID[:56], "-_")
+		}
+		if baseID == "" {
+			baseID = "ws"
+		}
+
+		wsID := baseID
+		suffix := 2
+		for {
+			if _, exists := s.fs.Workspaces.Get(wsID); !exists {
+				break
+			}
+			wsID = fmt.Sprintf("%s-%d", baseID, suffix)
+			suffix++
+		}
+
+		if err := s.fs.Workspaces.Add(appfs.WorkspaceRoot{
+			ID:     wsID,
+			Name:   name,
+			Path:   cleanPath,
+			Icon:   "server",
+			Server: agentURL,
+			Order:  idx + 1,
+		}); err == nil {
+			existingPaths[cleanPath] = true
+		}
+	}
 }

@@ -22,7 +22,7 @@ import {
 import { FileFormatIcon } from '../icons/FileFormatIcon';
 import { ScrollArea } from '@config-studio/ui';
 import { SSHHost, SFTPFileInfo, Settings } from '../../types';
-import { sshHostService } from '../../services/sshHosts';
+import { resolveAndActivateSftpHost, sshHostService } from '../../services/sshHosts';
 import { api, toSftpHostPayload } from '../../services/api';
 const DIR_RENDER_BATCH = 300;
 import { formatBytes } from '../../utils/color';
@@ -102,24 +102,10 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
 
   useEffect(() => {
     const handleOpenHost = (e: any) => {
-      const detail = e.detail;
-      if (!detail) return;
-      const currentHosts = sshHostService.list();
-      setHosts(currentHosts);
-      let targetHost = currentHosts.find(
-        (h) => h.id === detail.id || (h.host === detail.host && h.user === (detail.user || 'root'))
-      );
-      if (!targetHost && detail.host) {
-        sshHostService.save(detail);
-        const updated = sshHostService.list();
-        setHosts(updated);
-        targetHost = updated.find(
-          (h) => h.id === detail.id || (h.host === detail.host && h.user === (detail.user || 'root'))
-        );
-      }
+      const targetHost = resolveAndActivateSftpHost(e.detail);
       if (targetHost) {
+        setHosts(sshHostService.list());
         setSelectedHostId(targetHost.id);
-        sshHostService.setLastActiveHostId(targetHost.id);
         // Note: selectedHostId effect handles loading the directory without duplicate request
       }
     };

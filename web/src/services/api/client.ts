@@ -16,6 +16,8 @@ export let remoteEndpoint: string | null = localStorage.getItem('cs_active_remot
 export let remoteToken: string | null = localStorage.getItem('cs_active_remote_token');
 
 export function setRemoteEndpoint(endpoint: string | null, token: string = '') {
+  const prevNormalized = remoteEndpoint || null;
+  const nextNormalized = endpoint || null;
   if (endpoint) {
     localStorage.setItem('cs_active_remote_endpoint', endpoint);
     localStorage.setItem('cs_active_remote_token', token);
@@ -27,7 +29,7 @@ export function setRemoteEndpoint(endpoint: string | null, token: string = '') {
     remoteEndpoint = null;
     remoteToken = null;
   }
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && prevNormalized !== nextNormalized) {
     window.dispatchEvent(
       new CustomEvent('cs:remote-endpoint-changed', { detail: { endpoint, token } })
     );

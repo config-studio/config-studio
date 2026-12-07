@@ -239,3 +239,22 @@ class SSHHostService {
 }
 
 export const sshHostService = new SSHHostService();
+
+/**
+ * Finds or registers an SSH host from an event payload and activates it as the last active SFTP host.
+ */
+export function resolveAndActivateSftpHost(detail: any): SSHHost | null {
+  if (!detail) return null;
+  const matchHost = (h: SSHHost) =>
+    h.id === detail.id || (h.host === detail.host && h.user === (detail.user || 'root'));
+  let targetHost = sshHostService.list().find(matchHost);
+  if (!targetHost && detail.host) {
+    sshHostService.save(detail);
+    targetHost = sshHostService.list().find(matchHost);
+  }
+  if (targetHost) {
+    sshHostService.setLastActiveHostId(targetHost.id);
+    return targetHost;
+  }
+  return null;
+}

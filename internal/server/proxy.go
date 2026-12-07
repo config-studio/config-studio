@@ -88,7 +88,10 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 			wsPath = "/"
 		} else if s.fs != nil && s.fs.Workspaces != nil && rootID != "" {
 			if ws, ok := s.fs.Workspaces.Get(rootID); ok && ws.Path != "" {
-				wsPath = filepath.ToSlash(strings.TrimRight(ws.Path, "/"))
+				wsPath = filepath.ToSlash(strings.TrimRight(strings.TrimSpace(ws.Path), "/"))
+				if wsPath == "" {
+					wsPath = "/"
+				}
 			}
 		}
 		if wsPath != "" {
@@ -128,7 +131,10 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 						wPath = "/"
 					} else if s.fs != nil && s.fs.Workspaces != nil {
 						if ws, ok := s.fs.Workspaces.Get(rID); ok && ws.Path != "" {
-							wPath = filepath.ToSlash(strings.TrimRight(ws.Path, "/"))
+							wPath = filepath.ToSlash(strings.TrimRight(strings.TrimSpace(ws.Path), "/"))
+							if wPath == "" {
+								wPath = "/"
+							}
 						}
 					}
 					if wPath != "" {
@@ -240,7 +246,11 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 				absDirPath, _ := data["path"].(string)
 				absDirPath = filepath.ToSlash(strings.TrimRight(strings.TrimSpace(absDirPath), "/"))
 				relDirPath := ""
-				if absDirPath != wsPath && strings.HasPrefix(absDirPath, wsPath+"/") {
+				if wsPath == "/" {
+					if absDirPath != "" && absDirPath != "/" {
+						relDirPath = strings.TrimLeft(absDirPath, "/")
+					}
+				} else if absDirPath != wsPath && strings.HasPrefix(absDirPath, wsPath+"/") {
 					relDirPath = strings.TrimPrefix(absDirPath, wsPath+"/")
 				}
 				data["path"] = relDirPath
@@ -253,7 +263,13 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 								itemAbs, _ := itemMap["path"].(string)
 								itemAbs = filepath.ToSlash(itemAbs)
 								itemRel := itemAbs
-								if itemAbs == wsPath {
+								if wsPath == "/" {
+									if itemAbs == "/" {
+										itemRel = ""
+									} else {
+										itemRel = strings.TrimLeft(itemAbs, "/")
+									}
+								} else if itemAbs == wsPath {
 									itemRel = ""
 								} else if strings.HasPrefix(itemAbs, wsPath+"/") {
 									itemRel = strings.TrimPrefix(itemAbs, wsPath+"/")
@@ -305,7 +321,9 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 				filePath, _ := data["path"].(string)
 				filePath = filepath.ToSlash(filePath)
 				relFilePath := filePath
-				if strings.HasPrefix(filePath, wsPath+"/") {
+				if wsPath == "/" {
+					relFilePath = strings.TrimLeft(filePath, "/")
+				} else if strings.HasPrefix(filePath, wsPath+"/") {
 					relFilePath = strings.TrimPrefix(filePath, wsPath+"/")
 				}
 				data["path"] = relFilePath
