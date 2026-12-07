@@ -211,6 +211,16 @@ func (s *Server) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	deleteHost := r.URL.Query().Get("deleteHost") == "true"
+	deleteSecret := r.URL.Query().Get("deleteSecret") != "false"
+
+	var customVaultSecret string
+	if existingSrv, err := s.fleet.GetServer(id); err == nil && existingSrv != nil && existingSrv.Connection.Agent != nil {
+		customVaultSecret = strings.TrimSpace(existingSrv.Connection.Agent.VaultSecret)
+		if customVaultSecret == "" {
+			customVaultSecret = strings.TrimSpace(existingSrv.Connection.Agent.SecretRef)
+		}
+	}
+
 	fleetErr := s.fleet.DeleteServer(id)
 
 	var hostErr error
@@ -222,9 +232,12 @@ func (s *Server) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Wipe associated agent secret from Vault if present
-	if s.secrets != nil {
+	// Wipe associated agent secret from Vault unless deleteSecret=false
+	if deleteSecret && s.secrets != nil {
 		_ = s.secrets.Delete("agent:" + id)
+		if customVaultSecret != "" && customVaultSecret != "agent:"+id {
+			_ = s.secrets.Delete(customVaultSecret)
+		}
 	}
 
 	if fleetErr != nil && hostErr != nil {
@@ -332,10 +345,6 @@ func (s *Server) handleInstallAgent(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusInternalServerError, "fleet manager not initialized")
 		return
 	}
-	if s.ssh == nil {
-		jsonError(w, http.StatusInternalServerError, "ssh client manager not initialized")
-		return
-	}
 
 	id := r.PathValue("id")
 	if id == "" {
@@ -388,6 +397,48 @@ func (s *Server) handleInstallAgent(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, http.StatusOK, res)
 }
 
+func (s *Server) handleUninstallAgent(w http.ResponseWriter, r *http.Request) {
+	if s.fleet == nil {
+		jsonError(w, http.StatusInternalServerError, "fleet manager not initialized")
+		return
+	}
+	id := r.PathValue("id")
+	if id == "" {
+		jsonError(w, http.StatusBadRequest, "server id required")
+		return
+	}
+
+	opts, ok := decodeOptionalJSON[fleet.UninstallAgentOptions](w, r, maxJSONBodyBytes)
+	if !ok {
+		return
+	}
+
+	res, err := s.fleet.UninstallAgent(r.Context(), id, opts, s.ssh, s.secrets)
+	if err != nil {
+		if res == nil {
+			res = &fleet.UninstallAgentResult{
+				Success: false,
+				Error:   err.Error(),
+				Logs:    []string{err.Error()},
+			}
+		}
+		jsonResponse(w, http.StatusInternalServerError, res)
+		return
+	}
+
+	if s.audit != nil {
+		_ = s.audit.Log(audit.Event{
+			User:     s.getAuditUser(r),
+			IP:       r.RemoteAddr,
+			Action:   "fleet.agent.uninstall",
+			Severity: audit.SeverityInfo,
+			Target:   id,
+			Details:  map[string]any{"method": res.Method, "removeConfig": opts.RemoveConfig, "success": res.Success, "unsupported": res.Unsupported},
+		})
+	}
+
+	jsonResponse(w, http.StatusOK, res)
+}
 
 // handleBatchInstallAgents provisions agents on multiple servers concurrently with optional SSE streaming.
 func (s *Server) handleBatchInstallAgents(w http.ResponseWriter, r *http.Request) {

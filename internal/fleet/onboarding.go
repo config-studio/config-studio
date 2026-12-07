@@ -57,8 +57,15 @@ func (m *Manager) InstallAgent(ctx context.Context, srvID string, opts InstallAg
 	}
 
 	sshCfg := srv.Connection.SSH
-	if sshCfg == nil || !sshCfg.Enabled {
+	hasSSH := sshCfg != nil && sshCfg.Enabled && strings.TrimSpace(sshCfg.Host) != ""
+	if !hasSSH {
+		if srv.Connection.Agent != nil && srv.Connection.Agent.Enabled && strings.TrimSpace(srv.Connection.Agent.URL) != "" && opts.UpgradeOnly {
+			return m.UpgradeAgentViaREST(ctx, srv, opts, secMgr)
+		}
 		return nil, fmt.Errorf("SSH connection is not configured or disabled for server %q", srv.Name)
+	}
+	if sshMgr == nil {
+		return nil, fmt.Errorf("ssh client manager not initialized")
 	}
 
 	targetHost := strings.TrimSpace(sshCfg.Host)

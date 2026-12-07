@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -20,6 +21,10 @@ type Server struct {
 	commit    string
 	buildDate string
 	srv       *http.Server
+
+	exePathOverride string
+	restartHook     func(exePath string) error
+	uninstallHook   func(removeConfig bool) error
 }
 
 func NewServer(cfg *Config, version string, optMetadata ...string) *Server {
@@ -54,7 +59,7 @@ func NewServer(cfg *Config, version string, optMetadata ...string) *Server {
 func agentBodyLimitMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		limit := int64(2 << 20) // 2 MB
-		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/fs/file") {
+		if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/api/fs/file") || r.URL.Path == "/api/agent/upgrade") {
 			limit = 64 << 20 // 64 MB
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
@@ -90,6 +95,10 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/tokens", s.handleListTokens)
 	mux.HandleFunc("POST /api/tokens", s.handleCreateToken)
 	mux.HandleFunc("DELETE /api/tokens/{id}", s.handleDeleteToken)
+
+	// 6. Agent Lifecycle Management (Master RW only)
+	mux.HandleFunc("POST /api/agent/upgrade", s.handleAgentUpgrade)
+	mux.HandleFunc("POST /api/agent/uninstall", s.handleAgentUninstall)
 }
 
 func (s *Server) Start() error {
@@ -156,8 +165,11 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"version":   s.version,
 		"timestamp": time.Now().Unix(),
 		"uptime":    int64(time.Since(agentStartTime).Seconds()),
-		"hostname":  hostname,
-		"adopted":   s.cfg.Adopted,
+		"hostname":     hostname,
+		"adopted":      s.cfg.Adopted,
+		"os":           runtime.GOOS,
+		"arch":         runtime.GOARCH,
+		"capabilities": []string{"upgrade", "uninstall"},
 	}
 	if s.commit != "" {
 		resp["commit"] = s.commit
@@ -180,9 +192,12 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"status":      "online",
 		"accessLevel": ctx.Level.String(),
 		"isMaster":    ctx.IsMaster,
-		"keyId":       ctx.KeyID,
-		"version":     s.version,
-		"timestamp":   time.Now().Unix(),
+		"keyId":        ctx.KeyID,
+		"version":      s.version,
+		"os":           runtime.GOOS,
+		"arch":         runtime.GOARCH,
+		"capabilities": []string{"upgrade", "uninstall"},
+		"timestamp":    time.Now().Unix(),
 	})
 }
 
