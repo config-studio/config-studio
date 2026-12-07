@@ -286,7 +286,7 @@ func (m *Manager) resolveNodeLocked(s *ServerNode) {
 			port = 8085
 			agentCopy.Port = port
 		}
-		if agentCopy.URL == "" || (strings.HasPrefix(agentCopy.URL, "http://") && strings.HasSuffix(agentCopy.URL, fmt.Sprintf(":%d", port))) {
+		if agentCopy.URL == "" {
 			agentCopy.URL = fmt.Sprintf("http://%s:%d", hi.Host, port)
 		}
 		if agentCopy.VaultSecret == "" && agentCopy.SecretRef != "" {
@@ -355,7 +355,17 @@ func (m *Manager) saveLocked() error {
 	cleanNodes := make([]ServerNode, len(m.servers))
 	for i, s := range m.servers {
 		node := s
+		var sshHost string
 		if node.SSHHostRef != "" {
+			sshHost = strings.TrimSpace(s.Host)
+			if sshHost == "" && s.Connection.SSH != nil {
+				sshHost = strings.TrimSpace(s.Connection.SSH.Host)
+			}
+			if sshHost == "" && m.hostResolver != nil {
+				if hi, err := m.hostResolver(node.SSHHostRef); err == nil && hi != nil {
+					sshHost = strings.TrimSpace(hi.Host)
+				}
+			}
 			node.Host = ""
 			node.User = ""
 			node.Port = 0
@@ -368,7 +378,8 @@ func (m *Manager) saveLocked() error {
 			if agentCopy.Port <= 0 {
 				agentCopy.Port = 8085
 			}
-			if strings.HasPrefix(agentCopy.URL, "http://") && strings.HasSuffix(agentCopy.URL, fmt.Sprintf(":%d", agentCopy.Port)) {
+			if node.SSHHostRef != "" && sshHost != "" &&
+				strings.EqualFold(strings.TrimRight(agentCopy.URL, "/"), fmt.Sprintf("http://%s:%d", sshHost, agentCopy.Port)) {
 				agentCopy.URL = ""
 			}
 			// Canonical field in YAML is vault_secret; omit duplicate secret_ref

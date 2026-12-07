@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -64,5 +66,110 @@ func TestPingWithMockHTTPDoer(t *testing.T) {
 	resOffline := mgr.Ping(context.Background(), "agent-1")
 	if resOffline.Status != "offline" {
 		t.Fatalf("expected offline status, got %+v", resOffline)
+	}
+}
+
+func TestSaveLockedPreservesAgentURL(t *testing.T) {
+	tmp := t.TempDir()
+	mgr, err := NewManager(tmp)
+	if err != nil {
+		t.Fatalf("NewManager failed: %v", err)
+	}
+	mgr.SetHostResolver(func(ref string) (*HostInfo, error) {
+		if ref == "core-ssh-1" {
+			return &HostInfo{ID: "core-ssh-1", Host: "192.168.0.10", Port: 22, User: "root"}, nil
+		}
+		return nil, nil
+	})
+
+	// 1. Agent-only node (SSHHostRef == "") must persist URL across reload
+	agentOnly := ServerNode{
+		ID:   "ubuntu-agent",
+		Name: "Ubuntu Agent",
+		Connection: ConnectionConfig{
+			Agent: &AgentConnectionConfig{
+				Enabled: true,
+				URL:     "http://192.168.0.234:8085",
+				Port:    8085,
+				Roots:   []string{"/etc", "/opt"},
+			},
+		},
+	}
+	if err := mgr.AddOrUpdateServer(agentOnly); err != nil {
+		t.Fatalf("AddOrUpdateServer agentOnly failed: %v", err)
+	}
+
+	// 2. Hybrid node with default SSH-matching URL omits redundant URL in YAML, restores on read
+	hybridDefault := ServerNode{
+		ID:         "hybrid-default",
+		Name:       "Hybrid Default",
+		SSHHostRef: "core-ssh-1",
+		Connection: ConnectionConfig{
+			Agent: &AgentConnectionConfig{
+				Enabled: true,
+				URL:     "http://192.168.0.10:8085",
+				Port:    8085,
+			},
+		},
+	}
+	if err := mgr.AddOrUpdateServer(hybridDefault); err != nil {
+		t.Fatalf("AddOrUpdateServer hybridDefault failed: %v", err)
+	}
+
+	// 3. Hybrid node with custom agent URL preserves custom URL in YAML and on read
+	hybridCustom := ServerNode{
+		ID:         "hybrid-custom",
+		Name:       "Hybrid Custom",
+		SSHHostRef: "core-ssh-1",
+		Connection: ConnectionConfig{
+			Agent: &AgentConnectionConfig{
+				Enabled: true,
+				URL:     "http://10.20.30.40:8085",
+				Port:    8085,
+			},
+		},
+	}
+	if err := mgr.AddOrUpdateServer(hybridCustom); err != nil {
+		t.Fatalf("AddOrUpdateServer hybridCustom failed: %v", err)
+	}
+
+	rawYAML, err := os.ReadFile(filepath.Join(tmp, "servers.yaml"))
+	if err != nil {
+		t.Fatalf("ReadFile servers.yaml failed: %v", err)
+	}
+	yamlStr := string(rawYAML)
+	if !strings.Contains(yamlStr, "http://192.168.0.234:8085") {
+		t.Fatalf("expected agent-only URL to be persisted in servers.yaml, got:\n%s", yamlStr)
+	}
+	if !strings.Contains(yamlStr, "http://10.20.30.40:8085") {
+		t.Fatalf("expected hybrid custom URL to be persisted in servers.yaml, got:\n%s", yamlStr)
+	}
+	if strings.Contains(yamlStr, "http://192.168.0.10:8085") {
+		t.Fatalf("expected hybrid default URL to be omitted in servers.yaml, got:\n%s", yamlStr)
+	}
+
+	// Reload from disk with a fresh manager
+	mgr2, err := NewManager(tmp)
+	if err != nil {
+		t.Fatalf("reload NewManager failed: %v", err)
+	}
+	mgr2.SetHostResolver(func(ref string) (*HostInfo, error) {
+		if ref == "core-ssh-1" {
+			return &HostInfo{ID: "core-ssh-1", Host: "192.168.0.10", Port: 22, User: "root"}, nil
+		}
+		return nil, nil
+	})
+
+	s1, err := mgr2.GetServer("ubuntu-agent")
+	if err != nil || s1 == nil || s1.Connection.Agent == nil || s1.Connection.Agent.URL != "http://192.168.0.234:8085" {
+		t.Fatalf("reloaded agent-only URL mismatch: err=%v node=%+v", err, s1)
+	}
+	s2, err := mgr2.GetServer("hybrid-default")
+	if err != nil || s2 == nil || s2.Connection.Agent == nil || s2.Connection.Agent.URL != "http://192.168.0.10:8085" {
+		t.Fatalf("reloaded hybrid-default URL mismatch: err=%v node=%+v", err, s2)
+	}
+	s3, err := mgr2.GetServer("hybrid-custom")
+	if err != nil || s3 == nil || s3.Connection.Agent == nil || s3.Connection.Agent.URL != "http://10.20.30.40:8085" {
+		t.Fatalf("reloaded hybrid-custom URL mismatch: err=%v node=%+v", err, s3)
 	}
 }

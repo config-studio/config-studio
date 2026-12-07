@@ -97,10 +97,12 @@ class SSHHostService {
     // Optimistic local update
     const current = [...this.list()];
     const index = current.findIndex((h) => this.isSameHost(h, host));
+    let hostToSave: SSHHost = host;
     if (index >= 0) {
-      current[index] = { ...current[index], ...host };
+      hostToSave = { ...current[index], ...host, id: current[index].id };
+      current[index] = hostToSave;
     } else {
-      current.push(host);
+      current.push(hostToSave);
     }
     this.cachedHosts = current;
     this.notify();
@@ -112,7 +114,7 @@ class SSHHostService {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(host),
+        body: JSON.stringify(hostToSave),
       });
       if (res.ok) {
         await this.fetchFromServer();

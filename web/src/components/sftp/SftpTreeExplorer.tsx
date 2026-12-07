@@ -511,7 +511,7 @@ export const SftpTreeExplorer: React.FC<SftpTreeExplorerProps> = ({
             searchPlaceholder={settings.language === 'ru' ? 'Поиск хоста...' : 'Search host...'}
             size="sm"
             className="w-full text-xs"
-            menuClassName="w-full min-w-[240px]"
+            menuClassName="min-w-[240px] max-w-[320px]"
           />
         </div>
 
