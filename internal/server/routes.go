@@ -64,6 +64,8 @@ func (s *Server) setupRoutes() {
 	mux.HandleFunc("POST /api/plugin-processes/stop", s.handleStopPluginProcess)
 	mux.HandleFunc("GET /api/plugin-processes", s.handleListPluginProcesses)
 	mux.HandleFunc("GET /api/plugin-processes/{id}/logs", s.handleGetPluginProcessLogs)
+	mux.HandleFunc("/api/plugin-processes/{id}/p/{token}", s.handleProxyPluginProcess)
+	mux.HandleFunc("/api/plugin-processes/{id}/p/{token}/{path...}", s.handleProxyPluginProcess)
 
 	// Plugin Sources & Catalog APIs
 	mux.HandleFunc("GET /api/plugins/sources", s.handleListSources)

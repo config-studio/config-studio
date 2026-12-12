@@ -697,6 +697,8 @@ export const Editor: React.FC<EditorProps> = ({
                 renderWhitespace: 'selection',
                 smoothScrolling: true,
                 cursorBlinking: 'smooth',
+                quickSuggestions: { other: true, comments: false, strings: false },
+                suggestOnTriggerCharacters: true,
               }}
             />
           </div>

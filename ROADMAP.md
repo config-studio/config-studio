@@ -26,7 +26,7 @@
 | Плагин / Репозиторий | Категория | Текущая версия | Реализовано в ядре и плагине | 🔨 В работе / Следующий этап |
 |---|---|:---:|---|---|
 | **`config-studio-servers`** | Инфраструктура & Флот | `v1.6.9` | Инвентарь `servers.yaml`, Universal Fleet Switcher, SSH Auto-Onboarding, Core Vault, встроенный агент (`v2.3.18`), Batch Provisioning Engine, `@config-studio/plugin-sdk`, `@config-studio/ui` (`Table`/`List`/`ScrollArea`/`Modal`/`Dropdown`/`Toggle`/`Checkbox`/`Button`/`CopyButton`/`Input`/`Textarea`/`PillTabs`/`ProgressBar`/`Collapsible`/`Callout`/`confirm`/`prompt`), `minAppVersion: 2.3.18` | ▫️ Safe Rollout Engine (Diff & Approve, Canary-first)<br/>▫️ Fleet CLI (параллельный запуск сервисных команд) |
-| **`config-studio-web-devkit`** | Веб-разработка | `v1.5.3` | Real-Time Live Preview (посимвольный рендеринг), Chrome Bar на `@config-studio/ui` `Button`, dev-сервер :8085, Split Layout, `ScrollArea`/`Modal`, словари HTML5/PHP (110+ тегов, суперглобалы), Auto-Closing Tags, DOM Linter, Web Blueprints, `@config-studio/plugin-sdk`, `minAppVersion: 2.3.18` | ▫️ Интеграция с DevTools Console, Emmet abbreviations |
+| **`config-studio-web-devkit`** | Веб-разработка | `v1.5.4` | Real-Time Live Preview, безопасный прокси процессов ядра + встроенный static HTTP-сервер, автоподбор порта `:8095`, словари HTML5/PHP, Auto-Closing Tags, DOM Linter + панель «Проблемы», настраиваемые Web Blueprints с импортом/экспортом `.json`, `@config-studio/plugin-sdk`, `minAppVersion: 2.3.28` | ▫️ Интеграция с DevTools Console, Emmet abbreviations |
 | **`config-studio-traefik`** | Reverse Proxy | `v1.1.6` | Многофайловый провайдер `/etc/traefik/rules/`, Matrix View, Go-to-Def, Linter, Мастер сервисов, Blueprints (7 рецептов), Doctor, `@config-studio/plugin-sdk`, `@config-studio/ui` (`Table`/`List`/`Modal`/`Checkbox`/`Dropdown`/`Toggle`/`FilterBar`/`StatCard`/`CodeBlock`/`PillTabs`/`StatusBadge`/`Callout`/`EmptyState`/`Button`/`Input`/`Textarea`), `minAppVersion: 2.3.18` | ▫️ Инспектор ACME TLS сертификатов, живая сверка метрик Traefik API |
 | **`config-studio-glance`** | Дашборды | `v1.0.5` | Split Preview, каталог Community Widgets с Diff и `${ENV_VAR}`, `$include` навигация и линтер, закладки `Alt+B`, Traefik `batchRead`/SFTP синк, Updater Baremetal/Docker (`window.ConfigStudio.targets`), `@config-studio/plugin-sdk`, `@config-studio/ui` (`List`/`ScrollArea`/`Modal`/`Button`/`CopyButton`/`Input`/`PillTabs`/`StatusBadge`/`CodeBlock`/`prompt`), `minAppVersion: 2.3.18` | ▫️ Поллинг обновлений виджетов по расписанию |
 | **`config-studio-docker`** | Контейнеры | `v1.0.4` | Неблокирующая проверка `docker compose config` со строками (Warning), `window.ConfigStudio.targets` (Local/SSH/Agent + probe Docker), Split-панель контейнеров и логов, минимальный конструктор, `@config-studio/plugin-sdk`, `@config-studio/ui` (`List`/`ScrollArea`/`Dropdown`/`Button`/`Input`/`StatusBadge`/`CodeBlock`), `minAppVersion: 2.3.18` | ▫️ Редактор `.env` секретов стека |
@@ -369,6 +369,23 @@
 ---
 
 ## 🗄️ АРХИВ ВЫПОЛНЕННЫХ ЭТАПОВ (Released)
+
+<details>
+<summary><b>🌐 Детали релиза v2.3.28: Прокси процессов плагинов, встроенный static HTTP-сервер и маркеры Monaco в «Проблемах» (`web-devkit` v1.5.4)</b></summary>
+
+- [x] **Ядро Go (`internal/plugin`, `internal/server`)**:
+  - [x] В `Runner` добавлены `StartProcessWithOptions`, `StartStaticServer` (`mode: "static"` без внешней зависимости от Python), `pickFreeLoopbackPort` (`autoPort`), `WaitReady`, подстановка `{port}` и криптографический 256-bit `ProxyToken` / `ProxyURL`.
+  - [x] Безопасный reverse proxy `/api/plugin-processes/{id}/p/{token}/{path...}` для изолированных превью-`iframe` (в т.ч. за HTTPS/Traefik) со снятием чувствительных заголовков (`Cookie`/`Authorization`/`X-API-Key`), удалением `X-Frame-Options`, переписыванием `Location` и резолвом `rootId` (с защитой от path traversal).
+- [x] **Frontend ядра & Контракты (`config-studio-plugin-docs`)**:
+  - [x] Хук `useMonacoMarkers` и прокручиваемый `ProblemsTab` (счётчик ошибок/предупреждений и бейдж источника в `BottomDockStrip`).
+  - [x] В `window.ConfigStudio` добавлены `listProcesses`, `getProcessLogs` и расширенные опции `startProcess`; в `Editor.tsx` зафиксированы `quickSuggestions` + `suggestOnTriggerCharacters`.
+  - [x] Синхронизированы определения типов `types/config-studio.d.ts` в `config-studio-plugin-docs`.
+- [x] **Плагин `config-studio-web-devkit` `v1.5.4`**:
+  - [x] Цепочка сервера `php` → встроенный static-сервер ядра с портом `:8095`, автоподбором порта, корректным кодированием подпутей и устранением конфликта `src`/`srcdoc`.
+  - [x] Исправлено автодополнение HTML5 (`<br` без двойного `<<`) и PHP (`$_` без двойного `$$` и пробельного спама), синхронизация адресной строки превью.
+  - [x] Панель настроек плагина (`data/plugin-settings/web-devkit.json`): порт, тумблеры и полный CRUD + экспорт/копирование/импорт Blueprints (`.json`).
+
+</details>
 
 <details>
 <summary><b>🔐 Детали релиза v2.3.23: Единое кроссбраузерное маскирование паролей (`@config-studio/ui` v1.0.2)</b></summary>

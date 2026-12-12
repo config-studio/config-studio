@@ -119,6 +119,7 @@ export class PluginLoader {
       }
       this.queuedCompletionProviders = [];
     }
+    this.notify();
   }
 
   private setupGlobalAPI() {

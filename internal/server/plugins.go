@@ -1,9 +1,13 @@
 package server
 
 import (
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"path/filepath"
 	"strings"
 
 	"config-studio/internal/audit"
@@ -435,20 +439,64 @@ func (s *Server) handleExecPluginCommand(w http.ResponseWriter, r *http.Request)
 	jsonResponse(w, http.StatusOK, resp)
 }
 
+func (s *Server) resolvePluginProcessCwd(rootID, cwd string) (string, error) {
+	resolvedCwd := strings.TrimSpace(cwd)
+	rootID = strings.TrimSpace(rootID)
+	if rootID == "" {
+		if resolvedCwd == "" && s.fs != nil {
+			return s.fs.WorkDir, nil
+		}
+		return resolvedCwd, nil
+	}
+	if s.fs == nil || s.fs.Workspaces == nil {
+		return "", fmt.Errorf("workspace manager is not available")
+	}
+	ws, exists := s.fs.Workspaces.Get(rootID)
+	if !exists || strings.TrimSpace(ws.Path) == "" {
+		return "", fmt.Errorf("workspace root %q not found", rootID)
+	}
+	basePath := filepath.Clean(ws.Path)
+	if resolvedCwd == "" || resolvedCwd == "." {
+		return basePath, nil
+	}
+	candidate := resolvedCwd
+	if !filepath.IsAbs(candidate) {
+		candidate = filepath.Join(basePath, candidate)
+	}
+	candidate = filepath.Clean(candidate)
+	rel, err := filepath.Rel(basePath, candidate)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("cwd %q escapes workspace root %q", cwd, rootID)
+	}
+	return candidate, nil
+}
+
 func (s *Server) handleStartPluginProcess(w http.ResponseWriter, r *http.Request) {
 	req, ok := decodeJSON[struct {
 		PluginID  string   `json:"pluginId"`
+		Mode      string   `json:"mode"`
 		Command   string   `json:"command"`
 		Args      []string `json:"args"`
 		Cwd       string   `json:"cwd"`
+		RootID    string   `json:"rootId"`
 		Port      int      `json:"port"`
+		AutoPort  bool     `json:"autoPort"`
+		WaitReady bool     `json:"waitReady"`
 		Confirmed bool     `json:"confirmed"`
 	}](w, r, maxJSONBodyBytes)
 	if !ok {
 		return
 	}
 
-	if req.Command == "" {
+	mode := strings.ToLower(strings.TrimSpace(req.Mode))
+	if mode == "" {
+		mode = "process"
+	}
+	if mode != "process" && mode != "static" {
+		jsonError(w, http.StatusBadRequest, "mode must be 'process' or 'static'")
+		return
+	}
+	if mode == "process" && strings.TrimSpace(req.Command) == "" {
 		jsonError(w, http.StatusBadRequest, "command is required")
 		return
 	}
@@ -456,7 +504,7 @@ func (s *Server) handleStartPluginProcess(w http.ResponseWriter, r *http.Request
 	settings := s.config.Get()
 	unrestricted := settings.PluginExecUnrestricted
 
-	// Capability check: if plugin is specified, verify it has shell.exec or terminal.exec capability
+	// Capability check: if plugin is specified, verify it has required capability
 	if req.PluginID == "" || req.PluginID == "core" {
 		if !unrestricted {
 			jsonError(w, http.StatusForbidden, "execution with core/empty pluginId requires unrestricted plugin execution to be enabled")
@@ -468,23 +516,119 @@ func (s *Server) handleStartPluginProcess(w http.ResponseWriter, r *http.Request
 			jsonError(w, http.StatusNotFound, fmt.Sprintf("plugin %q not found", req.PluginID))
 			return
 		}
-		if !hasPluginPermission(p.Permissions, "shell.exec") && !hasPluginPermission(p.Permissions, "terminal.exec") {
+		hasExec := hasPluginPermission(p.Permissions, "shell.exec") || hasPluginPermission(p.Permissions, "terminal.exec")
+		hasNetBind := hasPluginPermission(p.Permissions, "network.bind")
+		if mode == "static" {
+			if !hasExec && !hasNetBind {
+				jsonError(w, http.StatusForbidden, fmt.Sprintf("plugin %q lacks required 'network.bind', 'shell.exec', or 'terminal.exec' capability", req.PluginID))
+				return
+			}
+		} else if !hasExec {
 			jsonError(w, http.StatusForbidden, fmt.Sprintf("plugin %q lacks required 'shell.exec' or 'terminal.exec' capability", req.PluginID))
 			return
 		}
 	}
 
-	if req.Cwd == "" {
-		req.Cwd = s.fs.WorkDir
+	resolvedCwd, err := s.resolvePluginProcessCwd(req.RootID, req.Cwd)
+	if err != nil {
+		jsonError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 
-	info, err := s.pluginRunner.StartProcess(req.PluginID, req.Command, req.Args, req.Cwd, req.Port, unrestricted, req.Confirmed)
+	info, err := s.pluginRunner.StartProcessWithOptions(plugin.StartProcessOptions{
+		PluginID:     req.PluginID,
+		Mode:         mode,
+		Command:      req.Command,
+		Args:         req.Args,
+		Cwd:          resolvedCwd,
+		Port:         req.Port,
+		AutoPort:     req.AutoPort,
+		WaitReady:    req.WaitReady,
+		Unrestricted: unrestricted,
+		Confirmed:    req.Confirmed,
+	})
 	if err != nil {
 		jsonError(w, http.StatusBadRequest, "failed to start process: "+err.Error())
 		return
 	}
 
 	jsonResponse(w, http.StatusOK, info)
+}
+
+func (s *Server) handleProxyPluginProcess(w http.ResponseWriter, r *http.Request) {
+	procID := r.PathValue("id")
+	token := r.PathValue("token")
+
+	rp, ok := s.pluginRunner.GetProcess(procID)
+	if !ok || rp.Info.Status != "running" || rp.Info.Port <= 0 || rp.Info.ProxyToken == "" {
+		jsonError(w, http.StatusNotFound, "plugin process not running")
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(rp.Info.ProxyToken), []byte(token)) != 1 {
+		jsonError(w, http.StatusForbidden, "invalid process proxy token")
+		return
+	}
+
+	prefix := fmt.Sprintf("/api/plugin-processes/%s/p/%s", procID, token)
+	if r.URL.Path == prefix {
+		redirectTarget := prefix + "/"
+		if r.URL.RawQuery != "" {
+			redirectTarget += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, redirectTarget, http.StatusMovedPermanently)
+		return
+	}
+
+	target, err := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", rp.Info.Port))
+	if err != nil {
+		jsonError(w, http.StatusInternalServerError, "invalid upstream process target")
+		return
+	}
+
+	localOrigin := fmt.Sprintf("http://127.0.0.1:%d", rp.Info.Port)
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	origDirector := proxy.Director
+	proxy.Director = func(req *http.Request) {
+		origDirector(req)
+		trimmed := strings.TrimPrefix(req.URL.Path, prefix)
+		if trimmed == "" || !strings.HasPrefix(trimmed, "/") {
+			trimmed = "/" + trimmed
+		}
+		req.URL.Path = trimmed
+		if req.URL.RawPath != "" {
+			rawTrimmed := strings.TrimPrefix(req.URL.RawPath, prefix)
+			if rawTrimmed == "" || !strings.HasPrefix(rawTrimmed, "/") {
+				rawTrimmed = "/" + rawTrimmed
+			}
+			req.URL.RawPath = rawTrimmed
+		}
+		req.Host = target.Host
+		req.Header.Del("Cookie")
+		req.Header.Del("Authorization")
+		req.Header.Del("X-API-Key")
+		req.Header.Del("X-ConfigStudio-Web")
+		req.Header.Del("X-Forwarded-User")
+		req.Header.Del("Remote-User")
+		req.Header.Del("X-Auth-Request-User")
+	}
+	proxy.ModifyResponse = func(resp *http.Response) error {
+		resp.Header.Del("X-Frame-Options")
+		if loc := resp.Header.Get("Location"); loc != "" {
+			if strings.HasPrefix(loc, localOrigin+"/") {
+				resp.Header.Set("Location", prefix+strings.TrimPrefix(loc, localOrigin))
+			} else if loc == localOrigin {
+				resp.Header.Set("Location", prefix+"/")
+			} else if strings.HasPrefix(loc, "/") && !strings.HasPrefix(loc, "//") && !strings.HasPrefix(loc, prefix+"/") {
+				resp.Header.Set("Location", prefix+loc)
+			}
+		}
+		return nil
+	}
+	proxy.ErrorHandler = func(rw http.ResponseWriter, req *http.Request, err error) {
+		jsonError(rw, http.StatusBadGateway, "upstream plugin process unavailable: "+err.Error())
+	}
+
+	proxy.ServeHTTP(w, r)
 }
 
 func (s *Server) handleStopPluginProcess(w http.ResponseWriter, r *http.Request) {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { GuardValidationResult } from '../../types';
-import { Badge, EmptyState, List, ListItem, CodeBlock } from '@config-studio/ui';
+import { Badge, EmptyState, List, ListItem, CodeBlock, ScrollArea } from '@config-studio/ui';
 
 export interface ProblemsTabProps {
   guardResult: GuardValidationResult | null;
@@ -26,11 +26,11 @@ export const ProblemsTab: React.FC<ProblemsTabProps> = ({
   }
 
   return (
-    <div className="p-2">
+    <ScrollArea orientation="vertical" className="h-full" contentClassName="p-2">
       <List variant="cards" dense>
         {guardResult.issues.map((iss, idx) => (
           <ListItem
-            key={idx}
+            key={`${iss.line}:${iss.column}:${idx}`}
             interactive
             onClick={() => onJumpToLine?.(iss.line, iss.column)}
             tone={iss.severity === 'critical' ? 'error' : 'warning'}
@@ -46,13 +46,20 @@ export const ProblemsTab: React.FC<ProblemsTabProps> = ({
             }
             title={<span className="whitespace-normal">{iss.message}</span>}
             badges={
-              <Badge
-                variant={iss.severity === 'critical' ? 'error' : 'warning'}
-                size="xs"
-                className="font-mono font-medium"
-              >
-                {iss.file}:{iss.line}:{iss.column}
-              </Badge>
+              <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                {iss.source && (
+                  <Badge variant="neutral" size="xs" className="font-mono">
+                    {iss.source}
+                  </Badge>
+                )}
+                <Badge
+                  variant={iss.severity === 'critical' ? 'error' : 'warning'}
+                  size="xs"
+                  className="font-mono font-medium"
+                >
+                  {iss.file}:{iss.line}:{iss.column}
+                </Badge>
+              </div>
             }
             footer={
               iss.snippet ? (
@@ -70,6 +77,6 @@ export const ProblemsTab: React.FC<ProblemsTabProps> = ({
           />
         ))}
       </List>
-    </div>
+    </ScrollArea>
   );
 };

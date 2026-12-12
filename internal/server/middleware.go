@@ -229,6 +229,15 @@ func (s *Server) isUntrustedProxyRequest(r *http.Request) bool {
 		r.Header.Get("X-ConfigStudio-Web") == "1"
 }
 
+func isPluginProcessProxyPath(p string) bool {
+	rest, ok := strings.CutPrefix(p, "/api/plugin-processes/")
+	if !ok || strings.Contains(p, "..") {
+		return false
+	}
+	parts := strings.SplitN(rest, "/", 4)
+	return len(parts) >= 3 && parts[0] != "" && parts[1] == "p" && parts[2] != ""
+}
+
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Public paths that do not require auth
@@ -238,7 +247,8 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			r.URL.Path == "/api/health" ||
 			r.URL.Path == "/api/secrets/status" ||
 			r.URL.Path == "/api/secrets/unlock" ||
-			(strings.HasPrefix(r.URL.Path, "/api/plugins/") && strings.Contains(r.URL.Path, "/files/")) {
+			(strings.HasPrefix(r.URL.Path, "/api/plugins/") && strings.Contains(r.URL.Path, "/files/")) ||
+			isPluginProcessProxyPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}

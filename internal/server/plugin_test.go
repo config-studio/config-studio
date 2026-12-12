@@ -4,10 +4,14 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"config-studio/internal/audit"
@@ -199,5 +203,216 @@ func TestStartPluginProcess_CoreBypassForbidden(t *testing.T) {
 		if rec.Code != http.StatusForbidden {
 			t.Errorf("expected 403 Forbidden for pluginId %q, got %d: %s", pid, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+func TestPluginProcessProxy_StaticServerAuthHeadersAndRootID(t *testing.T) {
+	tmpDir := t.TempDir()
+	workDir := t.TempDir()
+	siteDir := filepath.Join(workDir, "site")
+	if err := os.MkdirAll(filepath.Join(siteDir, "sub dir"), 0755); err != nil {
+		t.Fatalf("mkdir failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(siteDir, "sub dir", "index(1).html"), []byte("<h1>Proxied OK</h1>"), 0644); err != nil {
+		t.Fatalf("write html failed: %v", err)
+	}
+
+	cfgMgr, err := config.NewManager(tmpDir)
+	if err != nil {
+		t.Fatalf("config manager failed: %v", err)
+	}
+	// Enable auth and disable external API to prove iframe proxy works via ProxyToken alone
+	sCfg := cfgMgr.Get()
+	sCfg.AuthEnabled = true
+	sCfg.ApiEnabled = false
+	if err := cfgMgr.Update(sCfg); err != nil {
+		t.Fatalf("config update failed: %v", err)
+	}
+
+	fsSvc, err := appfs.NewService(workDir)
+	if err != nil {
+		t.Fatalf("fs service failed: %v", err)
+	}
+	if err := fsSvc.Workspaces.Add(appfs.WorkspaceRoot{
+		ID:   "ws-site",
+		Name: "Site",
+		Path: siteDir,
+	}); err != nil {
+		t.Fatalf("add workspace failed: %v", err)
+	}
+
+	runner := plugin.NewRunner()
+	defer runner.Shutdown()
+	pMgr, err := plugin.NewManager(tmpDir, runner)
+	if err != nil {
+		t.Fatalf("plugin manager failed: %v", err)
+	}
+
+	// Install web-devkit test plugin with network.bind permission
+	pluginDir := filepath.Join(tmpDir, "plugins", "web-devkit")
+	if err := os.MkdirAll(pluginDir, 0755); err != nil {
+		t.Fatalf("mkdir plugin failed: %v", err)
+	}
+	manifest := `{"id":"web-devkit","name":"Web DevKit","version":"1.5.4","entry":"main.js","permissions":["ui.panels","network.bind"]}`
+	if err := os.WriteFile(filepath.Join(pluginDir, "plugin.json"), []byte(manifest), 0644); err != nil {
+		t.Fatalf("write manifest failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(pluginDir, "main.js"), []byte(""), 0644); err != nil {
+		t.Fatalf("write entry failed: %v", err)
+	}
+	_ = pMgr
+
+	// Create authenticated session for starting the process
+	srv := NewServer(Config{AuthUser: "admin", AuthPass: "secret"}, cfgMgr, fsSvc, pMgr, runner, nil, nil)
+
+	// Path traversal via rootId + ../ must be rejected with 400
+	travBody, _ := json.Marshal(map[string]any{
+		"pluginId": "web-devkit",
+		"mode":     "static",
+		"rootId":   "ws-site",
+		"cwd":      "../escape",
+	})
+	travReq := httptest.NewRequest("POST", "/api/plugin-processes/start", bytes.NewReader(travBody))
+	travReq.Header.Set("X-ConfigStudio-Web", "1")
+	travReq.SetBasicAuth("admin", "secret")
+	travRec := httptest.NewRecorder()
+	srv.ServeHTTP(travRec, travReq)
+	if travRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request for rootId path traversal, got %d: %s", travRec.Code, travRec.Body.String())
+	}
+
+	// Start built-in static server with rootId
+	startBody, _ := json.Marshal(map[string]any{
+		"pluginId": "web-devkit",
+		"mode":     "static",
+		"rootId":   "ws-site",
+		"port":     0,
+		"autoPort": true,
+	})
+	startReq := httptest.NewRequest("POST", "/api/plugin-processes/start", bytes.NewReader(startBody))
+	startReq.Header.Set("X-ConfigStudio-Web", "1")
+	startReq.SetBasicAuth("admin", "secret")
+	startRec := httptest.NewRecorder()
+	srv.ServeHTTP(startRec, startReq)
+	if startRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK starting static server, got %d: %s", startRec.Code, startRec.Body.String())
+	}
+
+	var proc plugin.ProcessInfo
+	if err := json.Unmarshal(startRec.Body.Bytes(), &proc); err != nil {
+		t.Fatalf("decode ProcessInfo failed: %v", err)
+	}
+	if proc.Cwd != siteDir || proc.ProxyURL == "" || proc.ProxyToken == "" {
+		t.Fatalf("unexpected static ProcessInfo: %+v", proc)
+	}
+
+	// Unauthenticated iframe-like request (no Cookie, no BasicAuth, no X-ConfigStudio-Web) MUST succeed via valid ProxyToken
+	targetPath := proc.ProxyURL + "sub%20dir/index(1).html"
+	proxyReq := httptest.NewRequest("GET", targetPath, nil)
+	proxyReq.RemoteAddr = "203.0.113.10:12345"
+	proxyRec := httptest.NewRecorder()
+	srv.ServeHTTP(proxyRec, proxyReq)
+	if proxyRec.Code != http.StatusOK || proxyRec.Body.String() != "<h1>Proxied OK</h1>" {
+		t.Fatalf("expected 200 OK through proxy without auth, got %d: %s", proxyRec.Code, proxyRec.Body.String())
+	}
+
+	// Without trailing slash -> 301 redirect with trailing slash
+	noSlashPath := strings.TrimSuffix(proc.ProxyURL, "/")
+	noSlashReq := httptest.NewRequest("GET", noSlashPath, nil)
+	noSlashRec := httptest.NewRecorder()
+	srv.ServeHTTP(noSlashRec, noSlashReq)
+	if noSlashRec.Code != http.StatusMovedPermanently || noSlashRec.Header().Get("Location") != proc.ProxyURL {
+		t.Fatalf("expected 301 redirect to %q, got %d loc=%q", proc.ProxyURL, noSlashRec.Code, noSlashRec.Header().Get("Location"))
+	}
+
+	// Invalid token -> 403 Forbidden
+	badTokenReq := httptest.NewRequest("GET", fmt.Sprintf("/api/plugin-processes/%s/p/wrongtoken/", proc.ID), nil)
+	badTokenRec := httptest.NewRecorder()
+	srv.ServeHTTP(badTokenRec, badTokenReq)
+	if badTokenRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 Forbidden for wrong token, got %d", badTokenRec.Code)
+	}
+
+	// Stop process -> subsequent proxy request returns 404
+	if err := runner.StopProcess(proc.ID); err != nil {
+		t.Fatalf("StopProcess failed: %v", err)
+	}
+	stoppedReq := httptest.NewRequest("GET", targetPath, nil)
+	stoppedRec := httptest.NewRecorder()
+	srv.ServeHTTP(stoppedRec, stoppedReq)
+	if stoppedRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 Not Found after process stop, got %d", stoppedRec.Code)
+	}
+}
+
+func TestPluginProcessProxy_RewritesLocationStripsFrameAndSecrets(t *testing.T) {
+	probeLn, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen probe port failed: %v", err)
+	}
+	port := probeLn.Addr().(*net.TCPAddr).Port
+	_ = probeLn.Close()
+
+	tmpDir := t.TempDir()
+	cfgMgr, _ := config.NewManager(tmpDir)
+	fsSvc, _ := appfs.NewService(tmpDir)
+	runner := plugin.NewRunner()
+	defer runner.Shutdown()
+	pMgr, _ := plugin.NewManager(tmpDir, runner)
+
+	proc, err := runner.StartProcessWithOptions(plugin.StartProcessOptions{
+		PluginID: "web-devkit",
+		Mode:     "process",
+		Command:  "sh",
+		Args:     []string{"-c", "sleep 2"},
+		Port:     port,
+	})
+	if err != nil {
+		t.Fatalf("StartProcessWithOptions failed: %v", err)
+	}
+
+	var seenCookie, seenAuth, seenAPIKey, seenWebHeader string
+	upstreamLn, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", proc.Port))
+	if err != nil {
+		t.Fatalf("listen upstream port %d failed: %v", proc.Port, err)
+	}
+	upstream := &httptest.Server{
+		Listener: upstreamLn,
+		Config: &http.Server{
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				seenCookie = r.Header.Get("Cookie")
+				seenAuth = r.Header.Get("Authorization")
+				seenAPIKey = r.Header.Get("X-API-Key")
+				seenWebHeader = r.Header.Get("X-ConfigStudio-Web")
+				w.Header().Set("X-Frame-Options", "DENY")
+				w.Header().Set("Location", "/next/")
+				w.WriteHeader(http.StatusFound)
+			}),
+		},
+	}
+	upstream.Start()
+	defer upstream.Close()
+
+	srv := NewServer(Config{}, cfgMgr, fsSvc, pMgr, runner, nil, nil)
+	req := httptest.NewRequest("GET", proc.ProxyURL+"redirect-me", nil)
+	req.Header.Set("Cookie", "cs_session=secret-session")
+	req.Header.Set("Authorization", "Bearer top-secret")
+	req.Header.Set("X-API-Key", "api-key-secret")
+	req.Header.Set("X-ConfigStudio-Web", "1")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusFound {
+		t.Fatalf("expected 302 Found from upstream, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("X-Frame-Options") != "" {
+		t.Fatalf("expected X-Frame-Options to be stripped, got %q", rec.Header().Get("X-Frame-Options"))
+	}
+	expectedLoc := proc.ProxyURL + "next/"
+	if gotLoc := rec.Header().Get("Location"); gotLoc != expectedLoc {
+		t.Fatalf("expected rewritten Location %q, got %q", expectedLoc, gotLoc)
+	}
+	if seenCookie != "" || seenAuth != "" || seenAPIKey != "" || seenWebHeader != "" {
+		t.Fatalf("expected sensitive headers stripped, got cookie=%q auth=%q apikey=%q web=%q", seenCookie, seenAuth, seenAPIKey, seenWebHeader)
 	}
 }

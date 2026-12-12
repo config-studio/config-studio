@@ -133,34 +133,33 @@ export function createTargetsBridge(
 
     startProcess: async (req: {
       pluginId: string;
-      command: string;
+      mode?: 'process' | 'static';
+      command?: string;
       args?: string[];
       cwd?: string;
+      rootId?: string;
       port?: number;
+      autoPort?: boolean;
+      waitReady?: boolean;
     }) => {
       try {
-        return await api.startPluginProcess(
-          req.pluginId,
-          req.command,
-          req.args || [],
-          req.cwd,
-          req.port,
-          false
-        );
+        return await api.startPluginProcess({
+          ...req,
+          args: req.args || [],
+          confirmed: false,
+        });
       } catch (err: any) {
         if (err.message && err.message.includes('needs confirmation')) {
+          const cmdLabel = req.command || req.mode || 'process';
           const ok = await mgr.confirmHandler(
-            `${req.command} ${(req.args || []).join(' ')}`
+            `${cmdLabel} ${(req.args || []).join(' ')}`.trim()
           );
           if (!ok) throw new Error('Process launch denied by user');
-          return await api.startPluginProcess(
-            req.pluginId,
-            req.command,
-            req.args || [],
-            req.cwd,
-            req.port,
-            true
-          );
+          return await api.startPluginProcess({
+            ...req,
+            args: req.args || [],
+            confirmed: true,
+          });
         }
         throw err;
       }
@@ -168,6 +167,14 @@ export function createTargetsBridge(
 
     stopProcess: async (procId: string) => {
       await api.stopPluginProcess(procId);
+    },
+
+    listProcesses: async () => {
+      return await api.getPluginProcesses();
+    },
+
+    getProcessLogs: async (procId: string) => {
+      return await api.getPluginProcessLogs(procId);
     },
   };
 }

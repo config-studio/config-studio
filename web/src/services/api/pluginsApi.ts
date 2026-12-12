@@ -2,6 +2,7 @@ import {
   PluginItem,
   PendingInstall,
   ProcessInfo,
+  StartProcessRequest,
   PluginCommandResult,
   TargetExecOutput,
   PluginSource,
@@ -180,17 +181,29 @@ export const pluginsApi = {
   },
 
   async startPluginProcess(
-    pluginId: string,
-    command: string,
+    pluginIdOrOptions: string | StartProcessRequest,
+    command?: string,
     args: string[] = [],
     cwd?: string,
     port?: number,
     confirmed?: boolean
   ): Promise<ProcessInfo> {
+    const payload: StartProcessRequest =
+      typeof pluginIdOrOptions === 'string'
+        ? {
+            pluginId: pluginIdOrOptions,
+            command,
+            args,
+            cwd,
+            port,
+            confirmed,
+          }
+        : pluginIdOrOptions;
+
     const res = await webFetch('/api/plugin-processes/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pluginId, command, args, cwd, port, confirmed }),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));

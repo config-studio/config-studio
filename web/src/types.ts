@@ -109,12 +109,29 @@ export interface PendingInstall {
 export interface ProcessInfo {
   id: string;
   pluginId: string;
+  mode?: 'process' | 'static';
   command: string;
   args: string[];
+  cwd?: string;
   pid: number;
   port?: number;
+  proxyToken?: string;
+  proxyUrl?: string;
   startedAt: string;
   status: 'running' | 'stopped' | 'failed';
+}
+
+export interface StartProcessRequest {
+  pluginId: string;
+  mode?: 'process' | 'static';
+  command?: string;
+  args?: string[];
+  cwd?: string;
+  rootId?: string;
+  port?: number;
+  autoPort?: boolean;
+  waitReady?: boolean;
+  confirmed?: boolean;
 }
 
 export interface SplitPanelDef {
@@ -292,6 +309,7 @@ export interface GuardIssue {
   message: string;
   snippet?: string;
   rule: string;
+  source?: string;
 }
 
 export interface GuardValidationResult {

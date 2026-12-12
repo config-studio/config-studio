@@ -69,14 +69,32 @@ type ExecResponse struct {
 
 // ProcessInfo represents a running background process spawned by a plugin.
 type ProcessInfo struct {
-	ID        string    `json:"id"`
-	PluginID  string    `json:"pluginId"`
-	Command   string    `json:"command"`
-	Args      []string  `json:"args"`
-	Pid       int       `json:"pid"`
-	Port      int       `json:"port,omitempty"`
-	StartedAt time.Time `json:"startedAt"`
-	Status    string    `json:"status"` // "running", "stopped", "failed"
+	ID         string    `json:"id"`
+	PluginID   string    `json:"pluginId"`
+	Mode       string    `json:"mode,omitempty"` // "process" | "static"
+	Command    string    `json:"command"`
+	Args       []string  `json:"args"`
+	Cwd        string    `json:"cwd,omitempty"`
+	Pid        int       `json:"pid"`
+	Port       int       `json:"port,omitempty"`
+	ProxyToken string    `json:"proxyToken,omitempty"`
+	ProxyURL   string    `json:"proxyUrl,omitempty"`
+	StartedAt  time.Time `json:"startedAt"`
+	Status     string    `json:"status"` // "running", "stopped", "failed"
+}
+
+// StartProcessOptions configures a background process or built-in static HTTP server.
+type StartProcessOptions struct {
+	PluginID     string
+	Mode         string // "" | "process" | "static"
+	Command      string
+	Args         []string
+	Cwd          string
+	Port         int
+	AutoPort     bool
+	WaitReady    bool
+	Unrestricted bool
+	Confirmed    bool
 }
 
 // DependencyIssue reports a missing, disabled, or incompatible plugin dependency.

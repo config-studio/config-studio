@@ -30,6 +30,7 @@ import { SysInfoPanel } from './sysinfo/SysInfoPanel';
 import { ScrollArea, PillTabs, PillTabItem, ConfirmModal, DiagnosticsCountBadge, Badge } from '@config-studio/ui';
 import { EditHostModal } from './terminal/EditHostModal';
 import { ProblemsTab } from './dock/ProblemsTab';
+import { useMonacoMarkers, mergeGuardResults } from './dock/useMonacoMarkers';
 import { AuditDockTab } from './dock/AuditDockTab';
 import { LogsDockTab } from './dock/LogsDockTab';
 import { TerminalDockTab } from './dock/TerminalDockTab';
@@ -104,6 +105,11 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
 
   const mountContainerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [sysInfoState, setSysInfoState] = useState<SysInfoState>(() => sysinfoService.getState());
+  const monacoIssues = useMonacoMarkers(currentFile);
+  const mergedGuardResult = useMemo(
+    () => mergeGuardResults(guardResult, monacoIssues),
+    [guardResult, monacoIssues]
+  );
 
   useEffect(() => sshHostService.subscribe((updated) => setSshHosts(updated)), []);
   useEffect(() => sysinfoService.subscribe((updated) => setSysInfoState(updated)), []);
@@ -194,8 +200,8 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
     }
   };
 
-  const criticalIssuesCount = guardResult?.issues.filter((i) => i.severity === 'critical').length || 0;
-  const warningIssuesCount = guardResult?.issues.filter((i) => i.severity === 'warning').length || 0;
+  const criticalIssuesCount = mergedGuardResult?.issues.filter((i) => i.severity === 'critical').length || 0;
+  const warningIssuesCount = mergedGuardResult?.issues.filter((i) => i.severity === 'warning').length || 0;
 
   const dockTabItems = useMemo<PillTabItem[]>(() => {
     const items: PillTabItem[] = [
@@ -216,9 +222,25 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
     items.push({
       id: 'problems',
       label: t.dockProblems,
-      icon: <AlertCircle size={12} className={criticalIssuesCount > 0 ? 'text-red-400 animate-pulse' : ''} />,
-      badge: criticalIssuesCount > 0 ? criticalIssuesCount : undefined,
-      badgeColor: 'red',
+      icon: (
+        <AlertCircle
+          size={12}
+          className={
+            criticalIssuesCount > 0
+              ? 'text-red-400 animate-pulse'
+              : warningIssuesCount > 0
+                ? 'text-amber-400'
+                : ''
+          }
+        />
+      ),
+      badge:
+        criticalIssuesCount > 0
+          ? criticalIssuesCount
+          : warningIssuesCount > 0
+            ? warningIssuesCount
+            : undefined,
+      badgeColor: criticalIssuesCount > 0 ? 'red' : warningIssuesCount > 0 ? 'amber' : undefined,
       closable: false,
     });
 
@@ -264,7 +286,7 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
       closable: false,
     });
     return items;
-  }, [t, panels, criticalIssuesCount, sysInfoState, logSessions]);
+  }, [t, panels, criticalIssuesCount, warningIssuesCount, sysInfoState, logSessions]);
 
   return (
     <div className={`border-t border-base-border flex flex-col bg-base-surface select-none z-30 shrink-0 transition-colors ${isDragging ? 'select-none pointer-events-auto' : ''}`}>
@@ -366,7 +388,7 @@ export const BottomDockStrip: React.FC<BottomDockStripProps> = ({
               <LogsDockTab sshHosts={sshHosts} logSessions={logSessions} activeLogSessionId={activeLogSessionId} accentColor={accentColor} />
             )}
             {activePanelId === 'problems' && (
-              <ProblemsTab guardResult={guardResult} onJumpToLine={onJumpToLine} emptyText={t.dockNoProblems} />
+              <ProblemsTab guardResult={mergedGuardResult} onJumpToLine={onJumpToLine} emptyText={t.dockNoProblems} />
             )}
             {activePanelId === 'output' && (
               <AuditDockTab isActive={isOpen && activePanelId === 'output'} refreshTick={auditRefreshTick} emptyText={t.dockNoOutput} />
